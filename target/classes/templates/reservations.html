@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<title>Reservations</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+	<nav th:replace="~{fragments::nav}"></nav>
+	<div th:replace="~{fragments::alerts}"></div>
+	<h1>Reservations</h1>
+	<form method="get">
+		<input name="query" placeholder="code, guest, room"><select
+			name="status"><option>ALL</option>
+			<option th:each="s:${statuses}" th:text="${s}"></option></select><input
+			type="date" name="from"><input type="date" name="to"><select
+			name="source"><option>ALL</option>
+			<option>DIRECT</option>
+			<option>PHONE</option>
+			<option>BOOKING_SITE</option>
+			<option>AGENCY</option></select><label><input type="checkbox"
+			name="unpaidOnly">unpaid only</label>
+		<button>Search</button>
+	</form>
+	<table>
+		<tr>
+			<th>Code</th>
+			<th>Guest</th>
+			<th>Room</th>
+			<th>Dates</th>
+			<th>Status</th>
+			<th>Total</th>
+			<th>Paid</th>
+		</tr>
+		<tr th:each="r:${reservations}">
+			<td><a th:href="@{/reservations/{id}(id=${r.id})}"
+				th:text="${r.code}"></a></td>
+			<td th:text="${r.guest.fullName}"></td>
+			<td th:text="${r.room.number}"></td>
+			<td th:text="${r.checkInDate+' – '+r.checkOutDate}"></td>
+			<td th:text="${r.status}"></td>
+			<td th:text="${r.totalAmount}"></td>
+			<td th:text="${r.paidAmount}"></td>
+		</tr>
+	</table>
+</body>
+</html>

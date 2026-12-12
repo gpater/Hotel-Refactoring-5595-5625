@@ -1,0 +1,12 @@
+# Default ignored files
+/shelf/
+/workspace.xml
+.metadata/
+.settings/
+.idea/
+*.iml
+target/
+*.log
+*.class
+.DS_Store
+Thumbs.db

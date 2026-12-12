@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<title>Reports</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+	<nav th:replace="~{fragments::nav}"></nav>
+	<h1>Management report</h1>
+	<form action="/reports/export">
+		<input type="date" name="from" required><input type="date"
+			name="to" required><label><input type="checkbox"
+			name="includeCancelled">include cancelled</label><label><input
+			type="checkbox" name="details" checked>details</label><select
+			name="format"><option>TEXT</option>
+			<option>CSV</option></select>
+		<button>Download</button>
+	</form>
+</body>
+</html>

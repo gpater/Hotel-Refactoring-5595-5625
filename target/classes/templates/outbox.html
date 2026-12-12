@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<title>Outbox</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+	<nav th:replace="~{fragments::nav}"></nav>
+	<h1>Simulated email outbox</h1>
+	<form action="/outbox/clear" method="post">
+		<button>Clear</button>
+	</form>
+	<pre th:each="m:${messages}" th:text="${m}"></pre>
+</body>
+</html>
