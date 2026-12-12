@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<title>Guests</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+	<nav th:replace="~{fragments::nav}"></nav>
+	<h1>Guests</h1>
+	<a href="/guests/new">New guest</a>
+	<table>
+		<tr>
+			<th>Name</th>
+			<th>Email</th>
+			<th>Country</th>
+			<th>VIP</th>
+			<th>Stays</th>
+			<th></th>
+		</tr>
+		<tr th:each="g:${guests}">
+			<td th:text="${g.fullName}"></td>
+			<td th:text="${g.email}"></td>
+			<td th:text="${g.country}"></td>
+			<td th:text="${g.vip}"></td>
+			<td th:text="${g.stays}"></td>
+			<td><a th:href="@{/guests/{id}/edit(id=${g.id})}">Edit</a></td>
+		</tr>
+	</table>
+</body>
+</html>

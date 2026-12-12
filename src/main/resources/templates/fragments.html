@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+	<nav th:fragment="nav">
+		<a href="/">Dashboard</a><a href="/reservations">Reservations</a><a
+			href="/reservations/new">New reservation</a><a href="/quote">Quote</a><a
+			href="/guests">Guests</a><a href="/reports">Reports</a><a
+			href="/events">Events</a><a href="/outbox">Outbox</a>
+	</nav>
+	<div th:fragment="alerts">
+		<p class="message" th:if="${message}" th:text="${message}"></p>
+		<p class="error" th:if="${error}" th:text="${error}"></p>
+	</div>
+</body>
+</html>
