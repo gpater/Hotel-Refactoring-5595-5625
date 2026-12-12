@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<title>Guest</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+	<nav th:replace="~{fragments::nav}"></nav>
+	<div th:replace="~{fragments::alerts}"></div>
+	<h1>Guest</h1>
+	<form method="post"
+		th:action="${guest==null}?@{/guests}:@{/guests/{id}(id=${guest.id})}">
+		<input name="firstName" placeholder="first name" required
+			th:value="${guest?.firstName}"><input name="lastName"
+			placeholder="last name" required th:value="${guest?.lastName}"><input
+			type="email" name="email" required th:value="${guest?.email}"><input
+			name="phone" placeholder="phone" th:value="${guest?.phone}"><input
+			name="country" placeholder="country" required
+			th:value="${guest?.country}"><input name="documentNumber"
+			placeholder="document" th:value="${guest?.documentNumber}"><label><input
+			type="checkbox" name="vip" th:checked="${guest?.vip}">VIP</label>
+		<button>Save</button>
+	</form>
+</body>
+</html>

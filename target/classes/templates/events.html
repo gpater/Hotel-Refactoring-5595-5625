@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<title>Events</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+	<nav th:replace="~{fragments::nav}"></nav>
+	<h1>Audit events</h1>
+	<table>
+		<tr>
+			<th>Time</th>
+			<th>Entity</th>
+			<th>Action</th>
+			<th>Actor</th>
+			<th>Details</th>
+		</tr>
+		<tr th:each="e:${events}">
+			<td th:text="${e.occurredAt}"></td>
+			<td th:text="${e.entityType+' #'+e.entityId}"></td>
+			<td th:text="${e.action}"></td>
+			<td th:text="${e.actor}"></td>
+			<td th:text="${e.details}"></td>
+		</tr>
+	</table>
+</body>
+</html>

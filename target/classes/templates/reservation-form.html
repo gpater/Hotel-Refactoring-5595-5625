@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<title>Reservation form</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+	<nav th:replace="~{fragments::nav}"></nav>
+	<div th:replace="~{fragments::alerts}"></div>
+	<h1 th:text="${reservation==null?'New reservation':'Edit reservation'}"></h1>
+	<form method="post"
+		th:action="${reservation==null}?@{/reservations}:@{/reservations/{id}(id=${reservation.id})}">
+		<label th:if="${reservation==null}">Guest<select
+			name="guestId"><option th:each="g:${guests}"
+					th:value="${g.id}" th:text="${g.fullName}"></option></select></label><label>Room<select
+			name="roomId"><option th:each="r:${rooms}"
+					th:value="${r.id}" th:text="${r.number+' '+r.type}"
+					th:selected="${reservation!=null and reservation.room.id==r.id}"></option></select></label><label>Arrival<input
+			type="date" name="checkIn" required
+			th:value="${reservation?.checkInDate}"></label><label>Departure<input
+			type="date" name="checkOut" required
+			th:value="${reservation?.checkOutDate}"></label><label>Adults<input
+			type="number" name="adults" min="1"
+			th:value="${reservation==null?1:reservation.adults}"></label><label>Children<input
+			type="number" name="children" min="0"
+			th:value="${reservation==null?0:reservation.children}"></label><br>
+		<label><input type="checkbox" name="breakfast"
+			th:checked="${reservation?.breakfast}">Breakfast</label><label><input
+			type="checkbox" name="parking" th:checked="${reservation?.parking}">Parking</label><label><input
+			type="checkbox" name="airportTransfer"
+			th:checked="${reservation?.airportTransfer}">Airport transfer</label><br>
+		<label>Source<select name="source"><option>DIRECT</option>
+				<option>PHONE</option>
+				<option>BOOKING_SITE</option>
+				<option>AGENCY</option></select></label><label>Promo<input name="promoCode"></label><label>Requests<textarea
+				name="specialRequests" th:text="${reservation?.specialRequests}"></textarea></label><span
+			th:if="${reservation==null}"><label>Deposit<input
+				type="number" step="0.01" name="deposit" value="0"></label><label>Method<select
+				name="paymentMethod"><option>CARD</option>
+					<option>CASH</option>
+					<option>BANK_TRANSFER</option></select></label></span>
+		<button>Save</button>
+	</form>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<title>Reservation</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+	<nav th:replace="~{fragments::nav}"></nav>
+	<div th:replace="~{fragments::alerts}"></div>
+	<h1 th:text="${reservation.code}"></h1>
+	<p>
+		<b>Guest:</b> <span th:text="${reservation.guest.fullName}"></span> |
+		<b>Room:</b> <span th:text="${reservation.room.number}"></span> | <b>Status:</b>
+		<span th:text="${reservation.status}"></span>
+	</p>
+	<p th:text="${reservation.checkInDate+' to '+reservation.checkOutDate}"></p>
+	<p>
+		Total: €<span th:text="${reservation.totalAmount}"></span>, Paid: €<span
+			th:text="${reservation.paidAmount}"></span>
+	</p>
+	<a th:href="@{/reservations/{id}/edit(id=${reservation.id})}">Edit</a>
+	<h2>Payment</h2>
+	<form th:action="@{/reservations/{id}/payments(id=${reservation.id})}"
+		method="post">
+		<input type="number" step="0.01" name="amount" required><select
+			name="method"><option>CARD</option>
+			<option>CASH</option>
+			<option>BANK_TRANSFER</option></select><input name="reference"
+			placeholder="reference" required>
+		<button>Record</button>
+	</form>
+	<h2>Check in</h2>
+	<form th:action="@{/reservations/{id}/check-in(id=${reservation.id})}"
+		method="post">
+		<input type="number" name="actualAdults" value="1"><input
+			type="number" name="actualChildren" value="0"><input
+			name="documentNumber" placeholder="document"><label><input
+			type="checkbox" name="roomInspected">room inspected</label><input
+			name="notes" placeholder="notes">
+		<button>Check in</button>
+	</form>
+	<h2>Check out</h2>
+	<form th:action="@{/reservations/{id}/check-out(id=${reservation.id})}"
+		method="post">
+		<input type="number" step=".01" name="minibar" value="0"><input
+			type="number" step=".01" name="damages" value="0"><input
+			type="number" step=".01" name="lateFee" value="0"><select
+			name="paymentMethod"><option>CARD</option>
+			<option>CASH</option></select><input name="paymentReference" value="CHECKOUT">
+		<button>Check out</button>
+	</form>
+	<h2>Cancel</h2>
+	<form th:action="@{/reservations/{id}/cancel(id=${reservation.id})}"
+		method="post">
+		<input name="reason" placeholder="reason"><label><input
+			type="checkbox" name="waiveFee">waive fee</label><label><input
+			type="checkbox" name="refund" checked>refund</label>
+		<button>Cancel</button>
+	</form>
+</body>
+</html>

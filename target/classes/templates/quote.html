@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<title>Quote</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+	<nav th:replace="~{fragments::nav}"></nav>
+	<h1>Price quotation</h1>
+	<p class="error" th:if="${error}" th:text="${error}"></p>
+	<form method="get">
+		<select name="roomId"><option th:each="r:${rooms}"
+				th:value="${r.id}" th:text="${r.number+' '+r.type}"></option></select><input
+			type="date" name="checkIn"><input type="date" name="checkOut"><input
+			type="number" name="adults" value="1"><input type="number"
+			name="children" value="0"><label><input
+			type="checkbox" name="breakfast">breakfast</label><label><input
+			type="checkbox" name="parking">parking</label><label><input
+			type="checkbox" name="transfer">transfer</label><input
+			name="promoCode" placeholder="promo"><label><input
+			type="checkbox" name="vip">VIP</label>
+		<button>Calculate</button>
+	</form>
+	<h2 th:if="${quote!=null}">
+		Total: €<span th:text="${quote}"></span>
+	</h2>
+</body>
+</html>

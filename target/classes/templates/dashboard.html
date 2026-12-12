@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+	<title>Hotel</title>
+	<link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+	<nav th:replace="~{fragments::nav}"></nav>
+	<div th:replace="~{fragments::alerts}"></div>
+	<h1>Hotel Operations</h1>
+	<div class="cards">
+		<div class="card">
+			<h2>Reservations</h2><strong th:text="${#lists.size(reservations)}"></strong>
+		</div>
+		<div class="card">
+			<h2>Guests</h2><strong th:text="${#lists.size(guests)}"></strong>
+		</div>
+		<div class="card">
+			<h2>Rooms</h2><strong th:text="${#lists.size(rooms)}"></strong>
+		</div>
+	</div>
+	<h2>Rooms</h2>
+	<table>
+		<tr>
+			<th>Number</th>
+			<th>Type</th>
+			<th>Capacity</th>
+			<th>Price</th>
+			<th>Clean</th>
+			<th>Action</th>
+		</tr>
+		<tr th:each="r:${rooms}">
+			<td th:text="${r.number}"></td>
+			<td th:text="${r.type}"></td>
+			<td th:text="${r.capacity}"></td>
+			<td th:text="${r.basePrice}"></td>
+			<td th:text="${r.clean}"></td>
+			<td>
+				<form th:action="@{/rooms/{id}/clean(id=${r.id})}" method="post"><label><input type="checkbox"
+							name="inspected">inspected</label><button>Mark clean</button></form>
+			</td>
+		</tr>
+	</table>
+</body>
+
+</html>
