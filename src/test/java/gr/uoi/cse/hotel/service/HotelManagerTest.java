@@ -92,6 +92,14 @@ class HotelManagerTest {
 
 	}
 
+    @Test
+    void rejectsInvalidDatesBeforeLookingUpRoom() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> manager.quoteReservation(999L, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 1, 3),
+                        1, 0, false, false, false, null, false));
+        assertTrue(e.getMessage().contains("Check-out"));
+    }
+
 	@Test
 	void createsPendingReservationWithoutDeposit() {
 		Reservation result = manager.createReservation(1L, 1L, LocalDate.now().plusDays(30),
