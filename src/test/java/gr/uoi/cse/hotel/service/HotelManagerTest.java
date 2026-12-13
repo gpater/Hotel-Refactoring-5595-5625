@@ -9,6 +9,8 @@ import java.time.LocalDate;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import java.math.RoundingMode;
+
 
 class HotelManagerTest {
 
@@ -173,6 +175,24 @@ class HotelManagerTest {
 				LocalDate.of(2027, 2, 1), false, true, "TEXT"));
 
 	}
+
+    @Test
+    void vipGuestGetsSameDiscountOnCreatedReservation() {
+        LocalDate checkIn = LocalDate.now().plusDays(30);
+        LocalDate checkOut = checkIn.plusDays(2);
+
+        Reservation standard = manager.createReservation(1L, 1L, checkIn, checkOut, 1, 0, false, false, false, null,
+                "DIRECT", null, BigDecimal.ZERO, "CARD", "test", false);
+
+        guest.setVip(true);
+        Reservation vip = manager.createReservation(1L, 1L, checkIn, checkOut, 1, 0, false, false, false, null,
+                "DIRECT", null, BigDecimal.ZERO, "CARD", "test", false);
+
+        assertEquals(standard.getRoomAmount(), vip.getRoomAmount());
+        assertEquals(standard.getRoomAmount().multiply(new BigDecimal("0.10")).setScale(2, RoundingMode.HALF_UP),
+                vip.getDiscountAmount());
+        assertEquals(standard.getTotalAmount().subtract(vip.getDiscountAmount()), vip.getTotalAmount());
+    }
 
 	private Reservation reservation(ReservationStatus status, BigDecimal total) {
 		Reservation r = new Reservation();
