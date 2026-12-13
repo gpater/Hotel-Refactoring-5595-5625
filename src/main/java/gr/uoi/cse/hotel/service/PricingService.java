@@ -1,6 +1,6 @@
 package gr.uoi.cse.hotel.service;
 
-import gr.uoi.cse.hotel.dto.QuoteRequest;
+import gr.uoi.cse.hotel.dto.*;
 import gr.uoi.cse.hotel.model.Room;
 import org.springframework.stereotype.Service;
 
@@ -21,6 +21,10 @@ public class PricingService {
     private static final BigDecimal LONG_STAY_DISCOUNT_RATE = new BigDecimal("0.07");
 
     public BigDecimal quote(Room room, QuoteRequest request) {
+        return calculate(room, request).total();
+    }
+
+    public PriceBreakdown calculate(Room room, QuoteRequest request) {
         validate(room, request);
 
         long nights = ChronoUnit.DAYS.between(request.checkIn(), request.checkOut());
@@ -29,8 +33,12 @@ public class PricingService {
 
         BigDecimal subtotal = roomAmount.add(extras);
         BigDecimal discount = calculateDiscount(request, roomAmount, subtotal, nights);
+        BigDecimal total = subtotal.subtract(discount).setScale(2, RoundingMode.HALF_UP);
 
-        return subtotal.subtract(discount).setScale(2, RoundingMode.HALF_UP);
+        return new PriceBreakdown(roomAmount.setScale(2, RoundingMode.HALF_UP),
+                extras.setScale(2, RoundingMode.HALF_UP),
+                discount.setScale(2, RoundingMode.HALF_UP),
+                total);
     }
 
     private void validate(Room room, QuoteRequest request) {
@@ -65,8 +73,9 @@ public class PricingService {
     }
 
     private BigDecimal getWeekendMultiplier(DayOfWeek dayOfWeek) {
-        if (dayOfWeek == DayOfWeek.FRIDAY || dayOfWeek == DayOfWeek.SATURDAY)
+        if (dayOfWeek == DayOfWeek.FRIDAY || dayOfWeek == DayOfWeek.SATURDAY) {
             return new BigDecimal("1.15");
+        }
         return BigDecimal.ONE;
     }
 
