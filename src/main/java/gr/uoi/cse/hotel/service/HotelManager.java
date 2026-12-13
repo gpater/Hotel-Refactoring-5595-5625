@@ -1,5 +1,6 @@
 package gr.uoi.cse.hotel.service;
 
+import gr.uoi.cse.hotel.dto.*;
 import gr.uoi.cse.hotel.model.*;
 import gr.uoi.cse.hotel.repository.*;
 
@@ -20,10 +21,12 @@ public class HotelManager {
 	private final RoomRepository rooms;
 	private final GuestRepository guests;
 	private final ReservationRepository reservations;
-
 	private final PaymentRepository payments;
 	private final EventRepository events;
-	private final List<String> outbox = new CopyOnWriteArrayList<>();
+
+    private final PricingService pricing = new PricingService();
+
+    private final List<String> outbox = new CopyOnWriteArrayList<>();
 
 	public HotelManager(RoomRepository r, GuestRepository g, ReservationRepository b, PaymentRepository p,
 			EventRepository e) {
@@ -75,57 +78,21 @@ public class HotelManager {
 
 	}
 
-	public BigDecimal quoteReservation(Long roomId, LocalDate checkIn, LocalDate checkOut, int adults, int children,
-			boolean breakfast, boolean parking, boolean transfer, String promoCode, boolean vip) {
+    public BigDecimal quoteReservation(Long roomId, LocalDate checkIn, LocalDate checkOut, int adults, int children,
+                                       boolean breakfast, boolean parking, boolean transfer, String promoCode, boolean vip) {
 
-		if (roomId == null)
-			throw new IllegalArgumentException("Room is required");
+        if (roomId == null)
+            throw new IllegalArgumentException("Room is required");
 
-		if (checkIn == null || checkOut == null || !checkOut.isAfter(checkIn))
-			throw new IllegalArgumentException("Check-out must be after check-in");
+        if (checkIn == null || checkOut == null || !checkOut.isAfter(checkIn))
+            throw new IllegalArgumentException("Check-out must be after check-in");
 
-		Room room = rooms.findById(roomId).orElseThrow(() -> new IllegalArgumentException("Room not found"));
+        Room room = rooms.findById(roomId).orElseThrow(() -> new IllegalArgumentException("Room not found"));
 
-		if (adults < 1 || adults + children > room.getCapacity())
-			throw new IllegalArgumentException("Guest count exceeds room capacity");
-
-		long nights = Duration.between(checkIn.atStartOfDay(), checkOut.atStartOfDay()).toDays();
-		BigDecimal roomAmount = BigDecimal.ZERO;
-
-		for (int i = 0; i < nights; i++) {
-			LocalDate day = checkIn.plusDays(i);
-			BigDecimal rate = room.getBasePrice();
-			int month = day.getMonthValue();
-			if (month == 7 || month == 8)
-				rate = rate.multiply(new BigDecimal("1.40"));
-			else if (month == 6 || month == 9)
-				rate = rate.multiply(new BigDecimal("1.20"));
-			if (day.getDayOfWeek() == DayOfWeek.FRIDAY || day.getDayOfWeek() == DayOfWeek.SATURDAY)
-				rate = rate.multiply(new BigDecimal("1.15"));
-			roomAmount = roomAmount.add(rate);
-
-		}
-
-		BigDecimal extras = BigDecimal.ZERO;
-		if (breakfast)
-			extras = extras.add(new BigDecimal(12 * (adults + children) * nights));
-		if (parking)
-			extras = extras.add(new BigDecimal(8 * nights));
-		if (transfer)
-			extras = extras.add(new BigDecimal("45"));
-
-		BigDecimal subtotal = roomAmount.add(extras);
-		BigDecimal discount = BigDecimal.ZERO;
-		if (vip)
-			discount = discount.add(subtotal.multiply(new BigDecimal("0.10")));
-		if ("SUMMER10".equalsIgnoreCase(promoCode))
-			discount = discount.add(roomAmount.multiply(new BigDecimal("0.10")));
-		if (nights >= 7)
-			discount = discount.add(roomAmount.multiply(new BigDecimal("0.07")));
-
-		return subtotal.subtract(discount).setScale(2, RoundingMode.HALF_UP);
-
-	}
+        QuoteRequest request = new QuoteRequest(checkIn, checkOut, adults, children,
+                breakfast, parking, transfer, promoCode, vip);
+        return pricing.quote(room, request);
+    }
 
 	public Reservation createReservation(Long guestId, Long roomId, LocalDate checkIn, LocalDate checkOut, int adults,
 			int children, boolean breakfast, boolean parking, boolean airportTransfer, String specialRequests,
