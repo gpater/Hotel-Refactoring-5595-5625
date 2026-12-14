@@ -178,8 +178,8 @@ public class HotelManager {
 		if (deposit != null && deposit.compareTo(BigDecimal.ZERO) > 0)
 			recordPaymentInternal(r, deposit, paymentMethod, "DEPOSIT-" + r.getCode(), actor);
 
-		events.save(new HotelEvent("RESERVATION", r.getId(), "CREATED", actor,
-				"room=" + room.getNumber() + ", total=" + total, now));
+        eventService.log("RESERVATION", r.getId(), "CREATED", actor,
+                "room=" + room.getNumber() + ", total=" + total, now);
 
 		if (sendConfirmation)
 			outbox.add("TO=" + guest.getEmail() + "|SUBJECT=Reservation " + r.getCode() + "|BODY=Stay " + checkIn
