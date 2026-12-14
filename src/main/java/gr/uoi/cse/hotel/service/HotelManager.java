@@ -24,19 +24,19 @@ public class HotelManager {
 	private final PaymentRepository payments;
 	private final EventRepository events;
 
-    private final PricingService pricing = new PricingService();
 
+    private final PricingService pricing;
     private final List<String> outbox = new CopyOnWriteArrayList<>();
 
-	public HotelManager(RoomRepository r, GuestRepository g, ReservationRepository b, PaymentRepository p,
-			EventRepository e) {
-		rooms = r;
-		guests = g;
-		reservations = b;
-		payments = p;
-		events = e;
-
-	}
+    public HotelManager(RoomRepository r, GuestRepository g, ReservationRepository b, PaymentRepository p,
+                        EventRepository e, PricingService pricing) {
+        rooms = r;
+        guests = g;
+        reservations = b;
+        payments = p;
+        events = e;
+        this.pricing = pricing;
+    }
 
 	public List<Reservation> searchReservations(String query, String status, LocalDate from, LocalDate to,
 			String source, boolean unpaidOnly) {
