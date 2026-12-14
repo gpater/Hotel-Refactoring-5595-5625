@@ -371,13 +371,12 @@ public class HotelManager {
 		reservations.save(r);
 		rooms.save(r.getRoom());
 		guests.save(r.getGuest());
-		events.save(new HotelEvent("RESERVATION", id, "CHECKED_OUT", actor,
-				"extra charges=" + charges + ", total=" + r.getTotalAmount(), LocalDateTime.now()));
+		eventService.log("RESERVATION", id, "CHECKED_OUT", actor,
+				"extra charges=" + charges + ", total=" + r.getTotalAmount(), LocalDateTime.now());
 		if (emailInvoice)
 			outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Invoice " + r.getCode() + "|BODY=Total EUR "
 					+ r.getTotalAmount() + ", paid EUR " + r.getPaidAmount());
 		return r;
-
 	}
 
 	public Payment recordPayment(Long id, BigDecimal amount, String method, String reference, String actor,
