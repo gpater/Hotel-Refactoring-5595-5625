@@ -194,6 +194,31 @@ class HotelManagerTest {
         assertEquals(standard.getTotalAmount().subtract(vip.getDiscountAmount()), vip.getTotalAmount());
     }
 
+    @Test
+    void updateReservationKeepsRoomExtrasAndTotal() {
+        Reservation r = reservation(ReservationStatus.CONFIRMED, new BigDecimal("200"));
+        when(reservations.findById(7L)).thenReturn(Optional.of(r));
+
+        manager.updateReservation(7L, 1L, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 3), 1, 0,
+                true, false, false, null, "DIRECT", null, "test", false);
+
+        assertEquals(0, new BigDecimal("200").compareTo(r.getRoomAmount()));
+        assertEquals(0, new BigDecimal("24").compareTo(r.getExtrasAmount()));
+        assertEquals(new BigDecimal("224.00"), r.getTotalAmount());
+    }
+
+    @Test
+    void updateReservationAppliesVipDiscountFromGuest() {
+        Reservation r = reservation(ReservationStatus.CONFIRMED, new BigDecimal("200"));
+        guest.setVip(true);
+        when(reservations.findById(7L)).thenReturn(Optional.of(r));
+
+        manager.updateReservation(7L, 1L, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 3), 1, 0,
+                true, false, false, null, "DIRECT", null, "test", false);
+
+        assertEquals(new BigDecimal("201.60"), r.getTotalAmount());
+    }
+
 	private Reservation reservation(ReservationStatus status, BigDecimal total) {
 		Reservation r = new Reservation();
 		r.setGuest(guest);
