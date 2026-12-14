@@ -377,6 +377,7 @@ public class HotelManager {
 			outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Invoice " + r.getCode() + "|BODY=Total EUR "
 					+ r.getTotalAmount() + ", paid EUR " + r.getPaidAmount());
 		return r;
+
 	}
 
 	public Payment recordPayment(Long id, BigDecimal amount, String method, String reference, String actor,
@@ -405,8 +406,8 @@ public class HotelManager {
 		if (r.getStatus() == ReservationStatus.PENDING)
 			r.setStatus(ReservationStatus.CONFIRMED);
 		reservations.save(r);
-		events.save(new HotelEvent("PAYMENT", p.getId(), "RECEIVED", actor,
-				"reservation=" + r.getCode() + ", amount=" + amount, LocalDateTime.now()));
+        eventService.log("PAYMENT", p.getId(), "RECEIVED", actor,
+                "reservation=" + r.getCode() + ", amount=" + amount, LocalDateTime.now());
 		return p;
 
 	}
