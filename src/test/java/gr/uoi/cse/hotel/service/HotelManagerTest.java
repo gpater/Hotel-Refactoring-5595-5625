@@ -262,20 +262,36 @@ class HotelManagerTest {
         verify(events, times(1)).save(any(HotelEvent.class));
     }
 
+    @Test
+    void paymentRecordsReceivedEventWithAmountAndReservationCode() {
+        Reservation r = reservation(ReservationStatus.CONFIRMED, new BigDecimal("200"));
+        when(reservations.findById(5L)).thenReturn(Optional.of(r));
+
+        manager.recordPayment(5L, new BigDecimal("50"), "CARD", "TX-2", "test", false);
+
+        ArgumentCaptor<HotelEvent> captor = ArgumentCaptor.forClass(HotelEvent.class);
+        verify(events).save(captor.capture());
+        HotelEvent event = captor.getValue();
+        assertEquals("PAYMENT", event.getEntityType());
+        assertEquals("RECEIVED", event.getAction());
+        assertEquals("test", event.getActor());
+        assertTrue(event.getDetails().contains("reservation=RSV-X"));
+        assertTrue(event.getDetails().contains("amount=50"));
+    }
+
 	private Reservation reservation(ReservationStatus status, BigDecimal total) {
-		Reservation r = new Reservation();
-		r.setGuest(guest);
-		r.setRoom(room);
-		r.setCode("RSV-X");
-		r.setStatus(status);
-		r.setPaymentStatus(PaymentStatus.UNPAID);
-		r.setPaidAmount(BigDecimal.ZERO);
-		r.setTotalAmount(total);
-		r.setRoomAmount(total);
-		r.setCheckInDate(LocalDate.now().plusDays(10));
-		r.setCheckOutDate(LocalDate.now().plusDays(12));
-		return r;
+        Reservation r = new Reservation();
+        r.setGuest(guest);
+        r.setRoom(room);
+        r.setCode("RSV-X");
+        r.setStatus(status);
+        r.setPaymentStatus(PaymentStatus.UNPAID);
+        r.setPaidAmount(BigDecimal.ZERO);
+        r.setTotalAmount(total);
+        r.setRoomAmount(total);
+        r.setCheckInDate(LocalDate.now().plusDays(10));
+        r.setCheckOutDate(LocalDate.now().plusDays(12));
+        return r;
 
-	}
-
+    }
 }
