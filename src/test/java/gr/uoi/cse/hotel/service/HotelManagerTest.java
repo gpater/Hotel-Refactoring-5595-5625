@@ -219,6 +219,22 @@ class HotelManagerTest {
         assertEquals(new BigDecimal("201.60"), r.getTotalAmount());
     }
 
+    @Test
+    void checkInRecordsGuestsAndAuditEvent() {
+        Reservation r = reservation(ReservationStatus.CONFIRMED, new BigDecimal("200"));
+        r.setCheckInDate(LocalDate.now());
+        r.setCheckOutDate(LocalDate.now().plusDays(2));
+        r.getRoom().setClean(true);
+        when(reservations.findById(7L)).thenReturn(Optional.of(r));
+
+        manager.checkIn(7L, 1, 0, "AB123456", true, "late arrival", "reception", false);
+
+        assertEquals(ReservationStatus.CHECKED_IN, r.getStatus());
+        assertEquals("AB123456", guest.getDocumentNumber());
+        assertFalse(r.getRoom().isClean());
+        verify(events).save(any(HotelEvent.class));
+    }
+
 	private Reservation reservation(ReservationStatus status, BigDecimal total) {
 		Reservation r = new Reservation();
 		r.setGuest(guest);
