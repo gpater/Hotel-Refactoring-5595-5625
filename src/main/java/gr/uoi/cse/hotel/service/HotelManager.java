@@ -255,10 +255,13 @@ public class HotelManager {
         r.setTotalAmount(total);
 		r.setUpdatedAt(LocalDateTime.now());
 		reservations.save(r);
-		events.save(new HotelEvent("RESERVATION", id, "UPDATED", actor, changes, LocalDateTime.now()));
-		if (notifyGuest)
-			outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Reservation updated|BODY=" + changes);
-		return r;
+        eventService.log("RESERVATION", id, "UPDATED", actor, changes, LocalDateTime.now());
+
+        if (notifyGuest) {
+            outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Reservation updated|BODY=" + changes);
+        }
+
+        return r;
 
 	}
 
