@@ -279,6 +279,34 @@ class HotelManagerTest {
         assertTrue(event.getDetails().contains("amount=50"));
     }
 
+    @Test
+    void createGuestRecordsCreatedEventWithNormalizedEmail() {
+        manager.createGuest("Anna", "Papa", "Anna@Example.com", "6900000001", "Greece", "AB999999", true,
+                "reception", false);
+
+        ArgumentCaptor<HotelEvent> captor = ArgumentCaptor.forClass(HotelEvent.class);
+        verify(events).save(captor.capture());
+        HotelEvent event = captor.getValue();
+        assertEquals("GUEST", event.getEntityType());
+        assertEquals("CREATED", event.getAction());
+        assertEquals("reception", event.getActor());
+        assertEquals("email=anna@example.com, vip=true", event.getDetails());
+    }
+
+    @Test
+    void updateGuestRecordsUpdatedEventWithOldAndNewEmail() {
+        manager.updateGuest(1L, "Maria", "Doe", "maria.doe@example.com", "6900000000", "Greece", "AA123", false,
+                "reception", false);
+
+        ArgumentCaptor<HotelEvent> captor = ArgumentCaptor.forClass(HotelEvent.class);
+        verify(events).save(captor.capture());
+        HotelEvent event = captor.getValue();
+        assertEquals("GUEST", event.getEntityType());
+        assertEquals("UPDATED", event.getAction());
+        assertEquals("reception", event.getActor());
+        assertEquals("maria@example.com->maria.doe@example.com", event.getDetails());
+    }
+
 	private Reservation reservation(ReservationStatus status, BigDecimal total) {
         Reservation r = new Reservation();
         r.setGuest(guest);
