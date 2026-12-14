@@ -26,15 +26,18 @@ public class HotelManager {
 
 
     private final PricingService pricing;
+    private final EventService eventService;
+
     private final List<String> outbox = new CopyOnWriteArrayList<>();
 
     public HotelManager(RoomRepository r, GuestRepository g, ReservationRepository b, PaymentRepository p,
-                        EventRepository e, PricingService pricing) {
+                        EventRepository e, PricingService pricing, EventService eventService) {
         rooms = r;
         guests = g;
         reservations = b;
         payments = p;
         events = e;
+        this.eventService = eventService;
         this.pricing = pricing;
     }
 
@@ -513,8 +516,7 @@ public class HotelManager {
 			throw new IllegalArgumentException("Room inspection is required");
 		r.setClean(true);
 		rooms.save(r);
-		events.save(new HotelEvent("ROOM", id, "CLEANED", employee, "room=" + r.getNumber(), LocalDateTime.now()));
-
+        eventService.log("ROOM", id, "CLEANED", employee, "room=" + r.getNumber(), LocalDateTime.now());
 	}
 
 	public Reservation getReservation(Long id) {
