@@ -504,8 +504,8 @@ public class HotelManager {
 							.append(r.getTotalAmount()).append('\n');
 
 		}
-		events.save(new HotelEvent("REPORT", null, "GENERATED", "manager",
-				"period=" + from + "/" + to + ", rows=" + list.size(), LocalDateTime.now()));
+        eventService.log("REPORT", null, "GENERATED", "manager",
+                "period=" + from + "/" + to + ", rows=" + list.size(), LocalDateTime.now());
 		return b.toString();
 
 	}
