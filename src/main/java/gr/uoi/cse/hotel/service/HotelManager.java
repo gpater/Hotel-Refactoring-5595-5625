@@ -339,9 +339,9 @@ public class HotelManager {
 		reservations.save(r);
 		guests.save(r.getGuest());
 		rooms.save(r.getRoom());
-		events.save(new HotelEvent("RESERVATION", id, "CHECKED_IN", actor,
-				"guests=" + (actualAdults + actualChildren) + ", notes=" + clean(notes), LocalDateTime.now()));
-		if (sendWelcome)
+        eventService.log("RESERVATION", id, "CHECKED_IN", actor,
+                "guests=" + (actualAdults + actualChildren) + ", notes=" + clean(notes), LocalDateTime.now());
+        if (sendWelcome)
 			outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Welcome|BODY=Welcome to our hotel. Room "
 					+ r.getRoom().getNumber());
 		return r;
