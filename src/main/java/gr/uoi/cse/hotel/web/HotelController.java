@@ -161,9 +161,8 @@ public class HotelController {
 			@RequestParam(defaultValue = "reception") String actor,
 			@RequestParam(defaultValue = "true") boolean emailInvoice, RedirectAttributes f) {
 		try {
-			manager.checkOut(id, minibar, damages, lateFee, paymentMethod, paymentReference, actor, emailInvoice);
-			f.addFlashAttribute("message", "Guest checked out");
-
+            manager.checkOut(id, new CheckOutRequest(minibar, damages, lateFee, paymentMethod, paymentReference,
+                    emailInvoice), actor);
 		} catch (RuntimeException e) {
 			f.addFlashAttribute("error", e.getMessage());
 

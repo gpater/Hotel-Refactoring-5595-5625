@@ -338,20 +338,19 @@ public class HotelManager {
 		return r;
 	}
 
-	public Reservation checkOut(Long id, BigDecimal minibar, BigDecimal damages, BigDecimal lateFee,
-			String paymentMethod, String paymentReference, String actor, boolean emailInvoice) {
+    public Reservation checkOut(Long id, CheckOutRequest request, String actor) {
 
 		Reservation r = getReservation(id);
 		if (r.getStatus() != ReservationStatus.CHECKED_IN)
 			throw new IllegalStateException("Only checked-in reservations can check out");
-		if (minibar == null || minibar.signum() < 0 || damages == null || damages.signum() < 0 || lateFee == null
-				|| lateFee.signum() < 0)
+		if (request.minibar() == null || request.minibar().signum() < 0 || request.damages() == null || request.damages().signum() < 0 || request.lateFee() == null
+				|| request.lateFee().signum() < 0)
 			throw new IllegalArgumentException("Charges cannot be negative");
-		BigDecimal charges = minibar.add(damages).add(lateFee);
+		BigDecimal charges = request.minibar().add(request.damages()).add(request.lateFee());
 		r.setTotalAmount(r.getTotalAmount().add(charges));
 		BigDecimal balance = r.getTotalAmount().subtract(r.getPaidAmount());
 		if (balance.signum() > 0)
-			recordPaymentInternal(r, balance, paymentMethod, paymentReference, actor);
+			recordPaymentInternal(r, balance, request.paymentMethod(), request.paymentReference(), actor);
 		r.setStatus(ReservationStatus.CHECKED_OUT);
 		r.setActualCheckOut(LocalDateTime.now());
 		r.setUpdatedAt(LocalDateTime.now());
@@ -363,11 +362,10 @@ public class HotelManager {
 		guests.save(r.getGuest());
 		eventService.log("RESERVATION", id, "CHECKED_OUT", actor,
 				"extra charges=" + charges + ", total=" + r.getTotalAmount(), LocalDateTime.now());
-		if (emailInvoice)
+		if (request.emailInvoice())
 			outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Invoice " + r.getCode() + "|BODY=Total EUR "
 					+ r.getTotalAmount() + ", paid EUR " + r.getPaidAmount());
 		return r;
-
 	}
 
 	public Payment recordPayment(Long id, BigDecimal amount, String method, String reference, String actor,

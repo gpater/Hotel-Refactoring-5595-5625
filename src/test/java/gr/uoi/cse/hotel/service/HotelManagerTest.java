@@ -163,8 +163,7 @@ class HotelManagerTest {
         r.setPaidAmount(new BigDecimal("200"));
         r.setPaymentStatus(PaymentStatus.PAID);
         when(reservations.findById(5L)).thenReturn(Optional.of(r));
-        manager.checkOut(5L, new BigDecimal("10"), BigDecimal.ZERO, new BigDecimal("5"), "CARD", "OUT-1", "test",
-                false);
+        manager.checkOut(5L, new CheckOutRequest(new BigDecimal("10"), BigDecimal.ZERO, new BigDecimal("5"), "CARD", "OUT-1", false), "test");
         assertEquals(new BigDecimal("215"), r.getTotalAmount());
         assertEquals(ReservationStatus.CHECKED_OUT, r.getStatus());
         assertEquals(1, guest.getStays());
@@ -244,8 +243,7 @@ class HotelManagerTest {
         r.setPaidAmount(new BigDecimal("150"));
         when(reservations.findById(5L)).thenReturn(Optional.of(r));
 
-        manager.checkOut(5L, new BigDecimal("10"), BigDecimal.ZERO, new BigDecimal("5"), "CARD", "OUT-2", "test",
-                false);
+        manager.checkOut(5L, new CheckOutRequest(new BigDecimal("10"), BigDecimal.ZERO, new BigDecimal("5"), "CARD", "OUT-1", false), "test");
 
         assertEquals(new BigDecimal("215"), r.getTotalAmount());
         assertEquals(ReservationStatus.CHECKED_OUT, r.getStatus());
@@ -259,9 +257,7 @@ class HotelManagerTest {
         r.setPaidAmount(new BigDecimal("215"));
         when(reservations.findById(5L)).thenReturn(Optional.of(r));
 
-        manager.checkOut(5L, new BigDecimal("10"), BigDecimal.ZERO, new BigDecimal("5"), "CARD", "OUT-3", "test",
-                false);
-
+        manager.checkOut(5L, new CheckOutRequest(new BigDecimal("10"), BigDecimal.ZERO, new BigDecimal("5"), "CARD", "OUT-1", false), "test");
         verify(payments, never()).save(any(Payment.class));
         verify(events, times(1)).save(any(HotelEvent.class));
     }
