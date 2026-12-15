@@ -78,19 +78,14 @@ public class HotelManager {
 
 	}
 
-    public BigDecimal quoteReservation(Long roomId, LocalDate checkIn, LocalDate checkOut, int adults, int children,
-                                       boolean breakfast, boolean parking, boolean transfer, String promoCode, boolean vip) {
-
+    public BigDecimal quoteReservation(Long roomId, QuoteRequest request) {
         if (roomId == null)
             throw new IllegalArgumentException("Room is required");
 
-        if (checkIn == null || checkOut == null || !checkOut.isAfter(checkIn))
+        if (request.checkIn() == null || request.checkOut() == null || !request.checkOut().isAfter(request.checkIn()))
             throw new IllegalArgumentException("Check-out must be after check-in");
 
         Room room = rooms.findById(roomId).orElseThrow(() -> new IllegalArgumentException("Room not found"));
-
-        QuoteRequest request = new QuoteRequest(checkIn, checkOut, adults, children,
-                breakfast, parking, transfer, promoCode, vip);
         return pricing.quote(room, request);
     }
 
