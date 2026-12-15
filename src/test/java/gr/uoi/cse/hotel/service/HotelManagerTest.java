@@ -1,6 +1,6 @@
 package gr.uoi.cse.hotel.service;
 
-import gr.uoi.cse.hotel.dto.QuoteRequest;
+import gr.uoi.cse.hotel.dto.*;
 import gr.uoi.cse.hotel.model.*;
 import gr.uoi.cse.hotel.repository.*;
 import org.junit.jupiter.api.*;
@@ -230,7 +230,7 @@ class HotelManagerTest {
         r.getRoom().setClean(true);
         when(reservations.findById(7L)).thenReturn(Optional.of(r));
 
-        manager.checkIn(7L, 1, 0, "AB123456", true, "late arrival", "reception", false);
+        manager.checkIn(7L, new CheckInRequest(1, 0, "AB123456", true, "late arrival", false), "reception");
 
         assertEquals(ReservationStatus.CHECKED_IN, r.getStatus());
         assertEquals("AB123456", guest.getDocumentNumber());

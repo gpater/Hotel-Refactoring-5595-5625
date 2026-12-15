@@ -306,24 +306,23 @@ public class HotelManager {
 
 	}
 
-	public Reservation checkIn(Long id, int actualAdults, int actualChildren, String documentNumber,
-			boolean roomInspected, String notes, String actor, boolean sendWelcome) {
+	public Reservation checkIn(Long id, CheckInRequest request, String actor) {
 
 		Reservation r = getReservation(id);
 		if (r.getStatus() != ReservationStatus.CONFIRMED)
 			throw new IllegalStateException("Only confirmed reservations can check in");
 		if (!LocalDate.now().equals(r.getCheckInDate()))
 			throw new IllegalStateException("Check-in is allowed only on arrival date");
-		if (actualAdults < 1 || actualAdults + actualChildren > r.getRoom().getCapacity())
+		if (request.actualAdults() < 1 || request.actualAdults() + request.actualChildren() > r.getRoom().getCapacity())
 			throw new IllegalArgumentException("Invalid guest count");
-		if (documentNumber == null || documentNumber.trim().length() < 5)
+		if (request.documentNumber() == null || request.documentNumber().trim().length() < 5)
 			throw new IllegalArgumentException("Identity document is required");
-		if (!roomInspected || !r.getRoom().isClean())
+		if (!request.roomInspected() || !r.getRoom().isClean())
 			throw new IllegalStateException("Room must be inspected and clean");
 
-		r.setAdults(actualAdults);
-		r.setChildren(actualChildren);
-		r.getGuest().setDocumentNumber(documentNumber.trim());
+		r.setAdults(request.actualAdults());
+		r.setChildren(request.actualChildren());
+		r.getGuest().setDocumentNumber(request.documentNumber().trim());
 		r.setStatus(ReservationStatus.CHECKED_IN);
 		r.setActualCheckIn(LocalDateTime.now());
 		r.setUpdatedAt(LocalDateTime.now());
@@ -332,12 +331,11 @@ public class HotelManager {
 		guests.save(r.getGuest());
 		rooms.save(r.getRoom());
         eventService.log("RESERVATION", id, "CHECKED_IN", actor,
-                "guests=" + (actualAdults + actualChildren) + ", notes=" + clean(notes), LocalDateTime.now());
-        if (sendWelcome)
+                "guests=" + (request.actualAdults() + request.actualChildren()) + ", notes=" + clean(request.notes()), LocalDateTime.now());
+        if (request.sendWelcome())
 			outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Welcome|BODY=Welcome to our hotel. Room "
 					+ r.getRoom().getNumber());
 		return r;
-
 	}
 
 	public Reservation checkOut(Long id, BigDecimal minibar, BigDecimal damages, BigDecimal lateFee,

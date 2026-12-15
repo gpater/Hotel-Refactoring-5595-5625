@@ -142,7 +142,8 @@ public class HotelController {
 			@RequestParam(defaultValue = "reception") String actor,
 			@RequestParam(defaultValue = "true") boolean sendWelcome, RedirectAttributes f) {
 		try {
-			manager.checkIn(id, actualAdults, actualChildren, documentNumber, roomInspected, notes, actor, sendWelcome);
+			manager.checkIn(id, new CheckInRequest(actualAdults, actualChildren, documentNumber, roomInspected,
+                    notes, sendWelcome), actor);
 			f.addFlashAttribute("message", "Guest checked in");
 
 		} catch (RuntimeException e) {
