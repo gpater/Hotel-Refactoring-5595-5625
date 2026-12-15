@@ -22,8 +22,6 @@ public class HotelManager {
 	private final GuestRepository guests;
 	private final ReservationRepository reservations;
 	private final PaymentRepository payments;
-	private final EventRepository events;
-
 
     private final PricingService pricing;
     private final EventService eventService;
@@ -31,12 +29,11 @@ public class HotelManager {
     private final List<String> outbox = new CopyOnWriteArrayList<>();
 
     public HotelManager(RoomRepository r, GuestRepository g, ReservationRepository b, PaymentRepository p,
-                        EventRepository e, PricingService pricing, EventService eventService) {
+                        PricingService pricing, EventService eventService) {
         rooms = r;
         guests = g;
         reservations = b;
         payments = p;
-        events = e;
         this.eventService = eventService;
         this.pricing = pricing;
     }
@@ -557,10 +554,9 @@ public class HotelManager {
 
 	}
 
-	public List<HotelEvent> events() {
-		return events.findTop100ByOrderByOccurredAtDesc();
-
-	}
+    public List<HotelEvent> events() {
+        return eventService.latestEvents();
+    }
 
 	public List<String> outbox() {
 		return List.copyOf(outbox);
