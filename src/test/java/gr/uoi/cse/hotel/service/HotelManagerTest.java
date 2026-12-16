@@ -307,6 +307,71 @@ class HotelManagerTest {
         assertEquals("maria@example.com->maria.doe@example.com", event.getDetails());
     }
 
+    @Test
+    void cancellationWithinOneDayChargesFullTotal() {
+        Reservation r = reservation(ReservationStatus.CONFIRMED, new BigDecimal("200"));
+        r.setCheckInDate(LocalDate.now());
+        r.setCheckOutDate(LocalDate.now().plusDays(2));
+        r.setPaidAmount(new BigDecimal("200"));
+        when(reservations.findById(5L)).thenReturn(Optional.of(r));
+
+        manager.cancelReservation(5L, "changed plans", false, true, "test", false);
+
+        assertEquals(ReservationStatus.CANCELLED, r.getStatus());
+        ArgumentCaptor<HotelEvent> captor = ArgumentCaptor.forClass(HotelEvent.class);
+        verify(events).save(captor.capture());
+        assertTrue(captor.getValue().getDetails().contains("fee=200"));
+    }
+
+    @Test
+    void cancellationWithinTwoDaysChargesHalfTotal() {
+        Reservation r = reservation(ReservationStatus.CONFIRMED, new BigDecimal("200"));
+        r.setCheckInDate(LocalDate.now().plusDays(2));
+        r.setCheckOutDate(LocalDate.now().plusDays(4));
+        r.setPaidAmount(new BigDecimal("200"));
+        when(reservations.findById(5L)).thenReturn(Optional.of(r));
+
+        manager.cancelReservation(5L, "changed plans", false, true, "test", false);
+
+        assertEquals(ReservationStatus.CANCELLED, r.getStatus());
+        ArgumentCaptor<HotelEvent> captor = ArgumentCaptor.forClass(HotelEvent.class);
+        verify(events).save(captor.capture());
+        assertTrue(captor.getValue().getDetails().contains("fee=100"));
+    }
+
+    @Test
+    void cancellationWithinSixDaysChargesOneNight() {
+        Reservation r = reservation(ReservationStatus.CONFIRMED, new BigDecimal("200"));
+        r.setCheckInDate(LocalDate.now().plusDays(5));
+        r.setCheckOutDate(LocalDate.now().plusDays(9));
+        r.setPaidAmount(new BigDecimal("200"));
+        when(reservations.findById(5L)).thenReturn(Optional.of(r));
+
+        manager.cancelReservation(5L, "changed plans", false, true, "test", false);
+
+        assertEquals(ReservationStatus.CANCELLED, r.getStatus());
+        ArgumentCaptor<HotelEvent> captor = ArgumentCaptor.forClass(HotelEvent.class);
+        verify(events).save(captor.capture());
+        assertTrue(captor.getValue().getDetails().contains("fee=50.00"));
+    }
+
+    @Test
+    void cancellationAfterSevenDaysIsFreeAndRefundsPaidAmount() {
+        Reservation r = reservation(ReservationStatus.CONFIRMED, new BigDecimal("200"));
+        r.setCheckInDate(LocalDate.now().plusDays(7));
+        r.setCheckOutDate(LocalDate.now().plusDays(9));
+        r.setPaidAmount(new BigDecimal("200"));
+        when(reservations.findById(5L)).thenReturn(Optional.of(r));
+
+        manager.cancelReservation(5L, "changed plans", false, true, "test", false);
+
+        assertEquals(ReservationStatus.CANCELLED, r.getStatus());
+        verify(payments).save(any(Payment.class));
+        ArgumentCaptor<HotelEvent> captor = ArgumentCaptor.forClass(HotelEvent.class);
+        verify(events).save(captor.capture());
+        assertTrue(captor.getValue().getDetails().contains("fee=0"));
+    }
+
     private Reservation reservation(ReservationStatus status, BigDecimal total) {
         Reservation r = new Reservation();
         r.setGuest(guest);
