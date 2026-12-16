@@ -92,9 +92,9 @@ class HotelManagerTest {
     void detectsOverlappingReservation() {
         when(reservations.overlapping(anyLong(), any(), any())).thenReturn(List.of(new Reservation()));
         assertThrows(IllegalStateException.class,
-                () -> manager.createReservation(1L, 1L, LocalDate.now().plusDays(5), LocalDate.now().plusDays(7), 1, 0,
-                        false, false, false, null, "DIRECT", null, BigDecimal.ZERO, "CARD", "test", false));
-
+                () -> manager.createReservation(1L, new ReservationRequest(1L, LocalDate.now().plusDays(5),
+                                LocalDate.now().plusDays(7), 1, 0, false, false, false, null, "DIRECT", null),
+                        BigDecimal.ZERO, "CARD", "test", false));
     }
 
     @Test
@@ -107,15 +107,14 @@ class HotelManagerTest {
 
     @Test
     void createsPendingReservationWithoutDeposit() {
-        Reservation result = manager.createReservation(1L, 1L, LocalDate.now().plusDays(30),
-                LocalDate.now().plusDays(32), 1, 0, false, false, false, "quiet", "DIRECT", null, BigDecimal.ZERO,
-                "CARD", "test", true);
+        Reservation result = manager.createReservation(1L, new ReservationRequest(1L,
+                LocalDate.now().plusDays(30), LocalDate.now().plusDays(32), 1, 0, false, false, false, "quiet",
+                "DIRECT", null), BigDecimal.ZERO, "CARD", "test", true);
         assertEquals(ReservationStatus.PENDING, result.getStatus());
         assertEquals(PaymentStatus.UNPAID, result.getPaymentStatus());
         assertEquals(BigDecimal.ZERO, result.getPaidAmount());
         assertEquals(1, manager.outbox().size());
         verify(events).save(any(HotelEvent.class));
-
     }
 
     @Test
@@ -183,12 +182,14 @@ class HotelManagerTest {
         LocalDate checkIn = LocalDate.now().plusDays(30);
         LocalDate checkOut = checkIn.plusDays(2);
 
-        Reservation standard = manager.createReservation(1L, 1L, checkIn, checkOut, 1, 0, false, false, false, null,
-                "DIRECT", null, BigDecimal.ZERO, "CARD", "test", false);
+        Reservation standard = manager.createReservation(1L,
+                new ReservationRequest(1L, checkIn, checkOut, 1, 0, false, false, false, null, "DIRECT", null),
+                BigDecimal.ZERO, "CARD", "test", false);
 
         guest.setVip(true);
-        Reservation vip = manager.createReservation(1L, 1L, checkIn, checkOut, 1, 0, false, false, false, null,
-                "DIRECT", null, BigDecimal.ZERO, "CARD", "test", false);
+        Reservation vip = manager.createReservation(1L,
+                new ReservationRequest(1L, checkIn, checkOut, 1, 0, false, false, false, null, "DIRECT", null),
+                BigDecimal.ZERO, "CARD", "test", false);
 
         assertEquals(standard.getRoomAmount(), vip.getRoomAmount());
         assertEquals(standard.getRoomAmount().multiply(new BigDecimal("0.10")).setScale(2, RoundingMode.HALF_UP),
@@ -201,8 +202,8 @@ class HotelManagerTest {
         Reservation r = reservation(ReservationStatus.CONFIRMED, new BigDecimal("200"));
         when(reservations.findById(7L)).thenReturn(Optional.of(r));
 
-        manager.updateReservation(7L, 1L, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 3), 1, 0,
-                true, false, false, null, "DIRECT", null, "test", false);
+        manager.updateReservation(7L, new ReservationRequest(1L, LocalDate.of(2027, 2, 1),
+                LocalDate.of(2027, 2, 3), 1, 0, true, false, false, null, "DIRECT", null), "test", false);
 
         assertEquals(0, new BigDecimal("200").compareTo(r.getRoomAmount()));
         assertEquals(0, new BigDecimal("24").compareTo(r.getExtrasAmount()));
@@ -215,11 +216,12 @@ class HotelManagerTest {
         guest.setVip(true);
         when(reservations.findById(7L)).thenReturn(Optional.of(r));
 
-        manager.updateReservation(7L, 1L, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 3), 1, 0,
-                true, false, false, null, "DIRECT", null, "test", false);
+        manager.updateReservation(7L, new ReservationRequest(1L, LocalDate.of(2027, 2, 1),
+                LocalDate.of(2027, 2, 3), 1, 0, true, false, false, null, "DIRECT", null), "test", false);
 
         assertEquals(new BigDecimal("201.60"), r.getTotalAmount());
     }
+
 
     @Test
     void checkInRecordsGuestsAndAuditEvent() {

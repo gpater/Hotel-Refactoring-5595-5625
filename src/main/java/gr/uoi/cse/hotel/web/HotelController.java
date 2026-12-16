@@ -64,8 +64,9 @@ public class HotelController {
 			@RequestParam(defaultValue = "reception") String actor,
 			@RequestParam(defaultValue = "true") boolean sendConfirmation, RedirectAttributes f) {
 		try {
-			Reservation r = manager.createReservation(guestId, roomId, checkIn, checkOut, adults, children, breakfast,
-					parking, airportTransfer, specialRequests, source, promoCode, deposit, paymentMethod, actor,
+			ReservationRequest request = new ReservationRequest(roomId, checkIn, checkOut, adults,
+                    children, breakfast, parking, airportTransfer, specialRequests, source, promoCode);
+            Reservation r = manager.createReservation(guestId, request, deposit, paymentMethod, actor,
 					sendConfirmation);
 			f.addFlashAttribute("message", "Reservation " + r.getCode() + " created");
 			return "redirect:/reservations/" + r.getId();
@@ -105,8 +106,9 @@ public class HotelController {
 			@RequestParam(required = false) String promoCode, @RequestParam(defaultValue = "reception") String actor,
 			@RequestParam(defaultValue = "true") boolean notifyGuest, RedirectAttributes f) {
 		try {
-			manager.updateReservation(id, roomId, checkIn, checkOut, adults, children, breakfast, parking,
-					airportTransfer, specialRequests, source, promoCode, actor, notifyGuest);
+			ReservationRequest request = new ReservationRequest(roomId,  checkIn, checkOut, adults,
+                    children, breakfast, parking, airportTransfer, specialRequests, source, promoCode);
+            manager.updateReservation(id, request, actor, notifyGuest);
 			f.addFlashAttribute("message", "Reservation updated");
 			return "redirect:/reservations/" + id;
 

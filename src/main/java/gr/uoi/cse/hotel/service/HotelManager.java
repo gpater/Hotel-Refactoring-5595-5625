@@ -89,173 +89,167 @@ public class HotelManager {
         return pricing.quote(room, request);
     }
 
-	public Reservation createReservation(Long guestId, Long roomId, LocalDate checkIn, LocalDate checkOut, int adults,
-			int children, boolean breakfast, boolean parking, boolean airportTransfer, String specialRequests,
-			String source, String promoCode, BigDecimal deposit, String paymentMethod, String actor,
-			boolean sendConfirmation) {
+    public Reservation createReservation(Long guestId, ReservationRequest request, BigDecimal deposit,
+                                         String paymentMethod, String actor, boolean sendConfirmation) {
 
-		List<String> errors = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
 
-		if (guestId == null)
-			errors.add("Guest is required");
-		if (roomId == null)
-			errors.add("Room is required");
+        if (guestId == null)
+            errors.add("Guest is required");
+        if (request.roomId() == null)
+            errors.add("Room is required");
 
-		if (checkIn == null)
-			errors.add("Check-in date is required");
-		if (checkOut == null)
-			errors.add("Check-out date is required");
+        if (request.checkIn() == null)
+            errors.add("Check-in date is required");
+        if (request.checkOut() == null)
+            errors.add("Check-out date is required");
 
-		if (checkIn != null && checkOut != null && !checkOut.isAfter(checkIn))
-			errors.add("Check-out must be after check-in");
+        if (request.checkIn() != null && request.checkOut() != null && !request.checkOut().isAfter(request.checkIn()))
+            errors.add("Check-out must be after check-in");
 
-		if (checkIn != null && checkIn.isBefore(LocalDate.now()))
-			errors.add("Check-in cannot be in the past");
+        if (request.checkIn() != null && request.checkIn().isBefore(LocalDate.now()))
+            errors.add("Check-in cannot be in the past");
 
-		if (adults < 1)
-			errors.add("At least one adult is required");
-		if (children < 0)
-			errors.add("Children cannot be negative");
+        if (request.adults() < 1)
+            errors.add("At least one adult is required");
+        if (request.children() < 0)
+            errors.add("Children cannot be negative");
 
-		if (specialRequests != null && specialRequests.length() > 1000)
-			errors.add("Special requests must not exceed 1000 characters");
+        if (request.specialRequests() != null && request.specialRequests().length() > 1000)
+            errors.add("Special requests must not exceed 1000 characters");
 
-		if (source == null || !List.of("DIRECT", "PHONE", "BOOKING_SITE", "AGENCY").contains(source))
-			errors.add("A valid source is required");
+        if (request.source() == null || !List.of("DIRECT", "PHONE", "BOOKING_SITE", "AGENCY").contains(request.source()))
+            errors.add("A valid source is required");
 
-		if (!errors.isEmpty())
-			throw new IllegalArgumentException(String.join("; ", errors));
+        if (!errors.isEmpty())
+            throw new IllegalArgumentException(String.join("; ", errors));
 
-		Guest guest = guests.findById(guestId).orElseThrow(() -> new IllegalArgumentException("Guest not found"));
-		Room room = rooms.findById(roomId).orElseThrow(() -> new IllegalArgumentException("Room not found"));
+        Guest guest = guests.findById(guestId).orElseThrow(() -> new IllegalArgumentException("Guest not found"));
+        Room room = rooms.findById(request.roomId()).orElseThrow(() -> new IllegalArgumentException("Room not found"));
 
-		if (!room.isActive())
-			throw new IllegalStateException("Inactive room cannot be reserved");
-		if (adults + children > room.getCapacity())
-			throw new IllegalArgumentException("Guest count exceeds room capacity");
+        if (!room.isActive())
+            throw new IllegalStateException("Inactive room cannot be reserved");
+        if (request.adults() + request.children() > room.getCapacity())
+            throw new IllegalArgumentException("Guest count exceeds room capacity");
 
-		if (!reservations.overlapping(roomId, checkIn, checkOut).isEmpty())
-			throw new IllegalStateException("Room is not available for these dates");
+        if (!reservations.overlapping(request.roomId(), request.checkIn(), request.checkOut()).isEmpty())
+            throw new IllegalStateException("Room is not available for these dates");
 
-        PriceBreakdown price = pricing.calculate(room, new QuoteRequest(checkIn, checkOut, adults, children,
-                breakfast, parking, airportTransfer, promoCode, guest.isVip()));
+        PriceBreakdown price = pricing.calculate(room, new QuoteRequest(request.checkIn(), request.checkOut(),
+                request.adults(), request.children(), request.breakfast(), request.parking(),
+                request.airportTransfer(), request.promoCode(), guest.isVip()));
         BigDecimal total = price.total();
 
-		LocalDateTime now = LocalDateTime.now();
-		Reservation r = new Reservation();
-		r.setCode("RSV-" + now.format(DateTimeFormatter.ofPattern("yyMMddHHmmss")) + "-" + (reservations.count() + 1));
-		r.setGuest(guest);
-		r.setRoom(room);
-		r.setCheckInDate(checkIn);
-		r.setCheckOutDate(checkOut);
-		r.setAdults(adults);
-		r.setChildren(children);
-		r.setBreakfast(breakfast);
-		r.setParking(parking);
-		r.setAirportTransfer(airportTransfer);
-		r.setSpecialRequests(clean(specialRequests));
-		r.setSource(source);
+        LocalDateTime now = LocalDateTime.now();
+        Reservation r = new Reservation();
+        r.setCode("RSV-" + now.format(DateTimeFormatter.ofPattern("yyMMddHHmmss")) + "-" + (reservations.count() + 1));
+        r.setGuest(guest);
+        r.setRoom(room);
+        r.setCheckInDate(request.checkIn());
+        r.setCheckOutDate(request.checkOut());
+        r.setAdults(request.adults());
+        r.setChildren(request.children());
+        r.setBreakfast(request.breakfast());
+        r.setParking(request.parking());
+        r.setAirportTransfer(request.airportTransfer());
+        r.setSpecialRequests(clean(request.specialRequests()));
+        r.setSource(request.source());
         r.setRoomAmount(price.roomAmount());
         r.setExtrasAmount(price.extrasAmount());
         r.setDiscountAmount(price.discountAmount());
         r.setTotalAmount(total);
-		r.setPaidAmount(BigDecimal.ZERO);
-		r.setPaymentStatus(PaymentStatus.UNPAID);
-		r.setStatus(deposit != null && deposit.compareTo(BigDecimal.ZERO) > 0 ? ReservationStatus.CONFIRMED
-				: ReservationStatus.PENDING);
-		r.setCreatedAt(now);
-		r.setUpdatedAt(now);
-		r = reservations.save(r);
+        r.setPaidAmount(BigDecimal.ZERO);
+        r.setPaymentStatus(PaymentStatus.UNPAID);
+        r.setStatus(deposit != null && deposit.compareTo(BigDecimal.ZERO) > 0 ? ReservationStatus.CONFIRMED
+                : ReservationStatus.PENDING);
+        r.setCreatedAt(now);
+        r.setUpdatedAt(now);
+        r = reservations.save(r);
 
-		if (deposit != null && deposit.compareTo(BigDecimal.ZERO) > 0)
-			recordPaymentInternal(r, deposit, paymentMethod, "DEPOSIT-" + r.getCode(), actor);
+        if (deposit != null && deposit.compareTo(BigDecimal.ZERO) > 0)
+            recordPaymentInternal(r, deposit, paymentMethod, "DEPOSIT-" + r.getCode(), actor);
 
         eventService.log("RESERVATION", r.getId(), "CREATED", actor,
                 "room=" + room.getNumber() + ", total=" + total, now);
 
-		if (sendConfirmation)
-			outbox.add("TO=" + guest.getEmail() + "|SUBJECT=Reservation " + r.getCode() + "|BODY=Stay " + checkIn
-					+ " to " + checkOut + ", total EUR " + total);
+        if (sendConfirmation)
+            outbox.add("TO=" + guest.getEmail() + "|SUBJECT=Reservation " + r.getCode() + "|BODY=Stay "
+                    + request.checkIn() + " to " + request.checkOut() + ", total EUR " + total);
 
-		return r;
+        return r;
+    }
 
-	}
+    public Reservation updateReservation(Long id, ReservationRequest request, String actor, boolean notifyGuest) {
 
-	public Reservation updateReservation(Long id, Long roomId, LocalDate checkIn, LocalDate checkOut, int adults,
-			int children, boolean breakfast, boolean parking, boolean airportTransfer, String specialRequests,
-			String source, String promoCode, String actor, boolean notifyGuest) {
+        Reservation r = getReservation(id);
+        List<String> errors = new ArrayList<>();
 
-		Reservation r = getReservation(id);
-		List<String> errors = new ArrayList<>();
+        if (request.roomId() == null)
+            errors.add("Room is required");
+        if (request.checkIn() == null)
+            errors.add("Check-in date is required");
+        if (request.checkOut() == null)
+            errors.add("Check-out date is required");
 
-		if (roomId == null)
-			errors.add("Room is required");
-		if (checkIn == null)
-			errors.add("Check-in date is required");
-		if (checkOut == null)
-			errors.add("Check-out date is required");
+        if (request.checkIn() != null && request.checkOut() != null && !request.checkOut().isAfter(request.checkIn()))
+            errors.add("Check-out must be after check-in");
+        if (request.checkIn() != null && request.checkIn().isBefore(LocalDate.now()))
+            errors.add("Check-in cannot be in the past");
 
-		if (checkIn != null && checkOut != null && !checkOut.isAfter(checkIn))
-			errors.add("Check-out must be after check-in");
-		if (checkIn != null && checkIn.isBefore(LocalDate.now()))
-			errors.add("Check-in cannot be in the past");
+        if (request.adults() < 1)
+            errors.add("At least one adult is required");
+        if (request.children() < 0)
+            errors.add("Children cannot be negative");
+        if (request.specialRequests() != null && request.specialRequests().length() > 1000)
+            errors.add("Special requests must not exceed 1000 characters");
+        if (request.source() == null || !List.of("DIRECT", "PHONE", "BOOKING_SITE", "AGENCY").contains(request.source()))
+            errors.add("A valid source is required");
 
-		if (adults < 1)
-			errors.add("At least one adult is required");
-		if (children < 0)
-			errors.add("Children cannot be negative");
-		if (specialRequests != null && specialRequests.length() > 1000)
-			errors.add("Special requests must not exceed 1000 characters");
-		if (source == null || !List.of("DIRECT", "PHONE", "BOOKING_SITE", "AGENCY").contains(source))
-			errors.add("A valid source is required");
+        if (!errors.isEmpty())
+            throw new IllegalArgumentException(String.join("; ", errors));
+        if (r.getStatus() == ReservationStatus.CHECKED_OUT || r.getStatus() == ReservationStatus.CANCELLED)
+            throw new IllegalStateException("Completed or cancelled reservation cannot be edited");
 
-		if (!errors.isEmpty())
-			throw new IllegalArgumentException(String.join("; ", errors));
-		if (r.getStatus() == ReservationStatus.CHECKED_OUT || r.getStatus() == ReservationStatus.CANCELLED)
-			throw new IllegalStateException("Completed or cancelled reservation cannot be edited");
+        Room room = rooms.findById(request.roomId()).orElseThrow(() -> new IllegalArgumentException("Room not found"));
+        if (!room.isActive())
+            throw new IllegalStateException("Inactive room cannot be reserved");
+        if (request.adults() + request.children() > room.getCapacity())
+            throw new IllegalArgumentException("Guest count exceeds room capacity");
 
-		Room room = rooms.findById(roomId).orElseThrow(() -> new IllegalArgumentException("Room not found"));
-		if (!room.isActive())
-			throw new IllegalStateException("Inactive room cannot be reserved");
-		if (adults + children > room.getCapacity())
-			throw new IllegalArgumentException("Guest count exceeds room capacity");
+        if (reservations.overlapping(request.roomId(), request.checkIn(), request.checkOut()).stream()
+                .anyMatch(x -> !x.getId().equals(id)))
+            throw new IllegalStateException("Room is not available for these dates");
 
-		if (reservations.overlapping(roomId, checkIn, checkOut).stream().anyMatch(x -> !x.getId().equals(id)))
-			throw new IllegalStateException("Room is not available for these dates");
-
-        PriceBreakdown price = pricing.calculate(room, new QuoteRequest(checkIn, checkOut, adults, children,
-                breakfast, parking, airportTransfer, promoCode, r.getGuest().isVip()));
+        PriceBreakdown price = pricing.calculate(room, new QuoteRequest(request.checkIn(), request.checkOut(),
+                request.adults(), request.children(), request.breakfast(), request.parking(),
+                request.airportTransfer(), request.promoCode(), r.getGuest().isVip()));
         BigDecimal total = price.total();
 
-		String changes = "room=" + r.getRoom().getNumber() + "->" + room.getNumber() + ", dates=" + r.getCheckInDate()
-				+ "/" + r.getCheckOutDate() + "->" + checkIn + "/" + checkOut + ", total=" + r.getTotalAmount() + "->"
-				+ total;
+        String changes = "room=" + r.getRoom().getNumber() + "->" + room.getNumber() + ", dates=" + r.getCheckInDate()
+                + "/" + r.getCheckOutDate() + "->" + request.checkIn() + "/" + request.checkOut() + ", total="
+                + r.getTotalAmount() + "->" + total;
 
-		r.setRoom(room);
-		r.setCheckInDate(checkIn);
-		r.setCheckOutDate(checkOut);
-		r.setAdults(adults);
-		r.setChildren(children);
-		r.setBreakfast(breakfast);
-		r.setParking(parking);
-		r.setAirportTransfer(airportTransfer);
-		r.setSpecialRequests(clean(specialRequests));
-		r.setSource(source);
+        r.setRoom(room);
+        r.setCheckInDate(request.checkIn());
+        r.setCheckOutDate(request.checkOut());
+        r.setAdults(request.adults());
+        r.setChildren(request.children());
+        r.setBreakfast(request.breakfast());
+        r.setParking(request.parking());
+        r.setAirportTransfer(request.airportTransfer());
+        r.setSpecialRequests(clean(request.specialRequests()));
+        r.setSource(request.source());
         r.setRoomAmount(price.roomAmount());
         r.setExtrasAmount(price.extrasAmount());
         r.setDiscountAmount(price.discountAmount());
         r.setTotalAmount(total);
-		r.setUpdatedAt(LocalDateTime.now());
-		reservations.save(r);
+        r.setUpdatedAt(LocalDateTime.now());
+        reservations.save(r);
         eventService.log("RESERVATION", id, "UPDATED", actor, changes, LocalDateTime.now());
-
-        if (notifyGuest) {
+        if (notifyGuest)
             outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Reservation updated|BODY=" + changes);
-        }
-
         return r;
-
-	}
+    }
 
 	public Reservation cancelReservation(Long id, String reason, boolean waiveFee, boolean refund, String actor,
 			boolean notifyGuest) {
