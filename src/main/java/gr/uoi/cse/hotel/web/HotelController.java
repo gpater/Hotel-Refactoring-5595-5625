@@ -126,12 +126,12 @@ public class HotelController {
 			@RequestParam(defaultValue = "reception") String actor,
 			@RequestParam(defaultValue = "true") boolean notifyGuest, RedirectAttributes f) {
 		try {
-			manager.cancelReservation(id, reason, waiveFee, refund, actor, notifyGuest);
+            CancellationRequest request = new CancellationRequest(reason, waiveFee, refund, notifyGuest);
+			manager.cancelReservation(id, request, actor);
 			f.addFlashAttribute("message", "Reservation cancelled");
 
 		} catch (RuntimeException e) {
 			f.addFlashAttribute("error", e.getMessage());
-
 		}
 		return "redirect:/reservations/" + id;
 

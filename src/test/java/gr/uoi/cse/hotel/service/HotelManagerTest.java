@@ -143,7 +143,7 @@ class HotelManagerTest {
         Reservation r = reservation(ReservationStatus.CHECKED_IN, new BigDecimal("200"));
         when(reservations.findById(5L)).thenReturn(Optional.of(r));
         assertThrows(IllegalStateException.class,
-                () -> manager.cancelReservation(5L, "changed plans", false, true, "test", false));
+                () ->manager.cancelReservation(5L, new CancellationRequest("changed plans", false, true, false), "test"));
 
     }
 
@@ -152,7 +152,7 @@ class HotelManagerTest {
         Reservation r = reservation(ReservationStatus.CONFIRMED, new BigDecimal("200"));
         when(reservations.findById(5L)).thenReturn(Optional.of(r));
         assertThrows(IllegalArgumentException.class,
-                () -> manager.cancelReservation(5L, "no", false, true, "test", false));
+                () -> manager.cancelReservation(5L, new CancellationRequest("no", false, true, false), "test"));
 
     }
 
@@ -317,7 +317,7 @@ class HotelManagerTest {
         r.setPaidAmount(new BigDecimal("200"));
         when(reservations.findById(5L)).thenReturn(Optional.of(r));
 
-        manager.cancelReservation(5L, "changed plans", false, true, "test", false);
+        manager.cancelReservation(5L, new CancellationRequest("changed plans", false, true, false), "test");
 
         assertEquals(ReservationStatus.CANCELLED, r.getStatus());
         ArgumentCaptor<HotelEvent> captor = ArgumentCaptor.forClass(HotelEvent.class);
@@ -333,7 +333,7 @@ class HotelManagerTest {
         r.setPaidAmount(new BigDecimal("200"));
         when(reservations.findById(5L)).thenReturn(Optional.of(r));
 
-        manager.cancelReservation(5L, "changed plans", false, true, "test", false);
+        manager.cancelReservation(5L, new CancellationRequest("changed plans", false, true, false), "test");
 
         assertEquals(ReservationStatus.CANCELLED, r.getStatus());
         ArgumentCaptor<HotelEvent> captor = ArgumentCaptor.forClass(HotelEvent.class);
@@ -349,7 +349,7 @@ class HotelManagerTest {
         r.setPaidAmount(new BigDecimal("200"));
         when(reservations.findById(5L)).thenReturn(Optional.of(r));
 
-        manager.cancelReservation(5L, "changed plans", false, true, "test", false);
+        manager.cancelReservation(5L, new CancellationRequest("changed plans", false, true, false), "test");
 
         assertEquals(ReservationStatus.CANCELLED, r.getStatus());
         ArgumentCaptor<HotelEvent> captor = ArgumentCaptor.forClass(HotelEvent.class);
@@ -365,7 +365,7 @@ class HotelManagerTest {
         r.setPaidAmount(new BigDecimal("200"));
         when(reservations.findById(5L)).thenReturn(Optional.of(r));
 
-        manager.cancelReservation(5L, "changed plans", false, true, "test", false);
+        manager.cancelReservation(5L, new CancellationRequest("changed plans", false, true, false), "test");
 
         assertEquals(ReservationStatus.CANCELLED, r.getStatus());
         verify(payments).save(any(Payment.class));
