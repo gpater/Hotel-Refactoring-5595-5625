@@ -374,6 +374,33 @@ class HotelManagerTest {
         assertTrue(captor.getValue().getDetails().contains("fee=0"));
     }
 
+
+    @Test
+    void searchUnpaidOnlyExcludesPaidAndCancelledReservations() {
+        Reservation unpaid = reservation(ReservationStatus.CONFIRMED, new BigDecimal("200"));
+        Reservation paid = reservation(ReservationStatus.CONFIRMED, new BigDecimal("200"));
+        paid.setPaymentStatus(PaymentStatus.PAID);
+        Reservation cancelled = reservation(ReservationStatus.CANCELLED, new BigDecimal("200"));
+        when(reservations.findAllByOrderByCheckInDateDesc()).thenReturn(List.of(unpaid, paid, cancelled));
+
+        List<Reservation> result = manager.searchReservations(
+                new SearchRequest(null, "ALL", null, null, "ALL", true));
+
+        assertEquals(List.of(unpaid), result);
+    }
+
+    @Test
+    void searchByStatusReturnsOnlyRequestedStatus() {
+        Reservation confirmed = reservation(ReservationStatus.CONFIRMED, new BigDecimal("200"));
+        Reservation pending = reservation(ReservationStatus.PENDING, new BigDecimal("200"));
+        when(reservations.findAllByOrderByCheckInDateDesc()).thenReturn(List.of(confirmed, pending));
+
+        List<Reservation> result = manager.searchReservations(
+                new SearchRequest(null, "PENDING", null, null, "ALL", false));
+
+        assertEquals(List.of(pending), result);
+    }
+
     private Reservation reservation(ReservationStatus status, BigDecimal total) {
         Reservation r = new Reservation();
         r.setGuest(guest);

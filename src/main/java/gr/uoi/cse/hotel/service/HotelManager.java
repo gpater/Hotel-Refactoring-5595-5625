@@ -38,45 +38,41 @@ public class HotelManager {
         this.pricing = pricing;
     }
 
-	public List<Reservation> searchReservations(String query, String status, LocalDate from, LocalDate to,
-			String source, boolean unpaidOnly) {
+    public List<Reservation> searchReservations(SearchRequest request) {
 
-		List<Reservation> result = new ArrayList<>(reservations.findAllByOrderByCheckInDateDesc());
+        List<Reservation> result = new ArrayList<>(reservations.findAllByOrderByCheckInDateDesc());
 
-		if (query != null && !query.isBlank()) {
-			String q = query.trim().toLowerCase();
-			result = result.stream()
-					.filter(x -> x.getCode().toLowerCase().contains(q)
-							|| x.getGuest().getFullName().toLowerCase().contains(q)
-							|| x.getGuest().getEmail().toLowerCase().contains(q)
-							|| x.getRoom().getNumber().toLowerCase().contains(q))
-					.toList();
+        if (request.query() != null && !request.query().isBlank()) {
+            String q = request.query().trim().toLowerCase();
+            result = result.stream()
+                    .filter(x -> x.getCode().toLowerCase().contains(q)
+                            || x.getGuest().getFullName().toLowerCase().contains(q)
+                            || x.getGuest().getEmail().toLowerCase().contains(q)
+                            || x.getRoom().getNumber().toLowerCase().contains(q))
+                    .toList();
+        }
 
-		}
+        if (request.status() != null && !request.status().isBlank() && !request.status().equals("ALL")) {
+            ReservationStatus s = ReservationStatus.valueOf(request.status());
+            result = result.stream().filter(x -> x.getStatus() == s).toList();
+        }
 
-		if (status != null && !status.isBlank() && !status.equals("ALL")) {
-			ReservationStatus s = ReservationStatus.valueOf(status);
-			result = result.stream().filter(x -> x.getStatus() == s).toList();
+        if (request.from() != null)
+            result = result.stream().filter(x -> !x.getCheckOutDate().isBefore(request.from())).toList();
 
-		}
+        if (request.to() != null)
+            result = result.stream().filter(x -> !x.getCheckInDate().isAfter(request.to())).toList();
 
-		if (from != null)
-			result = result.stream().filter(x -> !x.getCheckOutDate().isBefore(from)).toList();
+        if (request.source() != null && !request.source().isBlank() && !request.source().equals("ALL"))
+            result = result.stream().filter(x -> request.source().equalsIgnoreCase(x.getSource())).toList();
 
-		if (to != null)
-			result = result.stream().filter(x -> !x.getCheckInDate().isAfter(to)).toList();
+        if (request.unpaidOnly())
+            result = result.stream().filter(
+                            x -> x.getPaymentStatus() != PaymentStatus.PAID && x.getStatus() != ReservationStatus.CANCELLED)
+                    .toList();
 
-		if (source != null && !source.isBlank() && !source.equals("ALL"))
-			result = result.stream().filter(x -> source.equalsIgnoreCase(x.getSource())).toList();
-
-		if (unpaidOnly)
-			result = result.stream().filter(
-					x -> x.getPaymentStatus() != PaymentStatus.PAID && x.getStatus() != ReservationStatus.CANCELLED)
-					.toList();
-
-		return result;
-
-	}
+        return result;
+    }
 
     public BigDecimal quoteReservation(Long roomId, QuoteRequest request) {
         if (roomId == null)

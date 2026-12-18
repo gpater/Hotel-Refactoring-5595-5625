@@ -38,7 +38,8 @@ public class HotelController {
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
 			@RequestParam(defaultValue = "ALL") String source, @RequestParam(defaultValue = "false") boolean unpaidOnly,
 			Model m) {
-		m.addAttribute("reservations", manager.searchReservations(query, status, from, to, source, unpaidOnly));
+        SearchRequest request = new SearchRequest(query, status, from, to, source, unpaidOnly);
+		m.addAttribute("reservations", manager.searchReservations(request));
 		m.addAttribute("statuses", ReservationStatus.values());
 		return "reservations";
 
