@@ -25,17 +25,17 @@ public class HotelManager {
 
     private final PricingService pricing;
     private final EventService eventService;
-
-    private final List<String> outbox = new CopyOnWriteArrayList<>();
+    private final NotificationService notificationService;
 
     public HotelManager(RoomRepository r, GuestRepository g, ReservationRepository b, PaymentRepository p,
-                        PricingService pricing, EventService eventService) {
+                        PricingService pricing, EventService eventService, NotificationService notificationService) {
         rooms = r;
         guests = g;
         reservations = b;
         payments = p;
         this.eventService = eventService;
         this.pricing = pricing;
+        this.notificationService = notificationService;
     }
 
     public List<Reservation> searchReservations(SearchRequest request) {
@@ -169,7 +169,7 @@ public class HotelManager {
                 "room=" + room.getNumber() + ", total=" + total, now);
 
         if (sendConfirmation)
-            outbox.add("TO=" + guest.getEmail() + "|SUBJECT=Reservation " + r.getCode() + "|BODY=Stay "
+            notificationService.addToOutbox("TO=" + guest.getEmail() + "|SUBJECT=Reservation " + r.getCode() + "|BODY=Stay "
                     + request.checkIn() + " to " + request.checkOut() + ", total EUR " + total);
 
         return r;
@@ -243,7 +243,7 @@ public class HotelManager {
         reservations.save(r);
         eventService.log("RESERVATION", id, "UPDATED", actor, changes, LocalDateTime.now());
         if (notifyGuest)
-            outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Reservation updated|BODY=" + changes);
+            notificationService.addToOutbox("TO=" + r.getGuest().getEmail() + "|SUBJECT=Reservation updated|BODY=" + changes);
         return r;
     }
 
@@ -287,7 +287,7 @@ public class HotelManager {
         eventService.log("RESERVATION", id, "CANCELLED", actor,
                 "reason=" + request.reason().trim() + ", fee=" + fee + ", refund=" + refundAmount, LocalDateTime.now());
         if (request.notifyGuest())
-            outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Reservation cancelled|BODY=Cancellation fee EUR "
+            notificationService.addToOutbox("TO=" + r.getGuest().getEmail() + "|SUBJECT=Reservation cancelled|BODY=Cancellation fee EUR "
                     + fee + ", refund EUR " + refundAmount);
         return r;
     }
@@ -319,7 +319,7 @@ public class HotelManager {
         eventService.log("RESERVATION", id, "CHECKED_IN", actor,
                 "guests=" + (request.actualAdults() + request.actualChildren()) + ", notes=" + clean(request.notes()), LocalDateTime.now());
         if (request.sendWelcome())
-			outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Welcome|BODY=Welcome to our hotel. Room "
+			notificationService.addToOutbox("TO=" + r.getGuest().getEmail() + "|SUBJECT=Welcome|BODY=Welcome to our hotel. Room "
 					+ r.getRoom().getNumber());
 		return r;
 	}
@@ -349,7 +349,7 @@ public class HotelManager {
 		eventService.log("RESERVATION", id, "CHECKED_OUT", actor,
 				"extra charges=" + charges + ", total=" + r.getTotalAmount(), LocalDateTime.now());
 		if (request.emailInvoice())
-			outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Invoice " + r.getCode() + "|BODY=Total EUR "
+			notificationService.addToOutbox("TO=" + r.getGuest().getEmail() + "|SUBJECT=Invoice " + r.getCode() + "|BODY=Total EUR "
 					+ r.getTotalAmount() + ", paid EUR " + r.getPaidAmount());
 		return r;
 	}
@@ -359,7 +359,7 @@ public class HotelManager {
 		Reservation r = getReservation(id);
 		Payment p = recordPaymentInternal(r, amount, method, reference, actor);
 		if (sendReceipt)
-			outbox.add("TO=" + r.getGuest().getEmail() + "|SUBJECT=Payment receipt|BODY=Received EUR " + amount
+			notificationService.addToOutbox("TO=" + r.getGuest().getEmail() + "|SUBJECT=Payment receipt|BODY=Received EUR " + amount
 					+ " for " + r.getCode());
 		return p;
 
@@ -410,7 +410,7 @@ public class HotelManager {
 		eventService.log("GUEST", g.getId(), "CREATED", actor, "email=" + g.getEmail() + ", vip=" + vip,
 				LocalDateTime.now());
 		if (sendWelcome)
-			outbox.add("TO=" + g.getEmail() + "|SUBJECT=Welcome|BODY=Welcome " + g.getFirstName());
+			notificationService.addToOutbox("TO=" + g.getEmail() + "|SUBJECT=Welcome|BODY=Welcome " + g.getFirstName());
 		return g;
 
 	}
@@ -445,7 +445,7 @@ public class HotelManager {
 		guests.save(g);
 		eventService.log("GUEST", id, "UPDATED", actor, changes, LocalDateTime.now());
 		if (sendNotice)
-			outbox.add("TO=" + g.getEmail() + "|SUBJECT=Profile updated|BODY=Your guest profile was updated");
+			notificationService.addToOutbox("TO=" + g.getEmail() + "|SUBJECT=Profile updated|BODY=Your guest profile was updated");
 		return g;
 
 	}
@@ -536,12 +536,12 @@ public class HotelManager {
     }
 
 	public List<String> outbox() {
-		return List.copyOf(outbox);
+		return notificationService.getOutbox();
 
 	}
 
 	public void clearOutbox() {
-		outbox.clear();
+        notificationService.clearOutbox();
 
 	}
 
