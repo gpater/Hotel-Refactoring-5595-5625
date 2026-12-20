@@ -26,9 +26,11 @@ public class HotelManager {
     private final PricingService pricing;
     private final EventService eventService;
     private final NotificationService notificationService;
+    private final RoomService roomService;
 
     public HotelManager(RoomRepository r, GuestRepository g, ReservationRepository b, PaymentRepository p,
-                        PricingService pricing, EventService eventService, NotificationService notificationService) {
+                        PricingService pricing, EventService eventService, NotificationService notificationService,
+                        RoomService roomService) {
         rooms = r;
         guests = g;
         reservations = b;
@@ -36,6 +38,7 @@ public class HotelManager {
         this.eventService = eventService;
         this.pricing = pricing;
         this.notificationService = notificationService;
+        this.roomService = roomService;
     }
 
     public List<Reservation> searchReservations(SearchRequest request) {
@@ -488,12 +491,7 @@ public class HotelManager {
 	}
 
 	public void markRoomClean(Long id, boolean inspected, String employee) {
-		Room r = rooms.findById(id).orElseThrow(() -> new IllegalArgumentException("Room not found"));
-		if (!inspected)
-			throw new IllegalArgumentException("Room inspection is required");
-		r.setClean(true);
-		rooms.save(r);
-        eventService.log("ROOM", id, "CLEANED", employee, "room=" + r.getNumber(), LocalDateTime.now());
+		roomService.markRoomClean(id, inspected, employee);
 	}
 
 	public Reservation getReservation(Long id) {
@@ -507,13 +505,12 @@ public class HotelManager {
 	}
 
 	public List<Room> allRooms() {
-		return rooms.findAll();
+		return roomService.getAllRooms();
 
 	}
 
 	public List<Room> activeRooms() {
-		return rooms.findByActiveTrueOrderByNumber();
-
+		return roomService.getActiveRooms();
 	}
 
 	public List<Guest> allGuests() {
