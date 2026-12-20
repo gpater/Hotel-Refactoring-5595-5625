@@ -5,6 +5,8 @@ import gr.uoi.cse.hotel.model.*;
 import gr.uoi.cse.hotel.repository.*;
 import org.junit.jupiter.api.*;
 import org.mockito.*;
+import org.springframework.test.util.ReflectionTestUtils;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
@@ -27,7 +29,15 @@ class HotelManagerTest {
 
     @BeforeEach
     void setup() {
-        manager = new HotelManager(rooms, guests, reservations, payments, new PricingService(), new EventService(events), new NotificationService(), new RoomService(new EventService(events), rooms));
+        EventService eventService = new EventService(events);
+        NotificationService notificationService = new NotificationService();
+        PricingService pricingService = new PricingService();
+        RoomService roomService = new RoomService(eventService, rooms);
+        GuestService guestService = new GuestService(guests, eventService, notificationService);
+
+        manager = new HotelManager(rooms, guests, reservations, payments, pricingService, eventService,
+                notificationService, roomService, guestService);
+
         room = new Room("102", RoomType.DOUBLE, 2, new BigDecimal("100"));
         guest = new Guest("Maria", "Doe", "maria@example.com", "6900000000", "Greece", "AA123");
         when(rooms.findById(1L)).thenReturn(Optional.of(room));
@@ -36,7 +46,6 @@ class HotelManagerTest {
         when(reservations.save(any())).thenAnswer(x -> x.getArgument(0));
         when(guests.save(any())).thenAnswer(x -> x.getArgument(0));
         when(payments.save(any())).thenAnswer(x -> x.getArgument(0));
-
     }
 
     @Test
@@ -307,6 +316,56 @@ class HotelManagerTest {
         assertEquals("UPDATED", event.getAction());
         assertEquals("reception", event.getActor());
         assertEquals("maria@example.com->maria.doe@example.com", event.getDetails());
+    }
+
+    @Test
+    void updateGuestKeepsOwnEmailWithoutDuplicateError() {
+        manager.updateGuest(1L, "Maria", "Doe", "maria@example.com", "6900000000", "Greece", "AA123", false,
+                "reception", false);
+
+        assertEquals("maria@example.com", guest.getEmail());
+    }
+
+    @Test
+    void updateGuestRejectsEmailOfAnotherGuest() {
+        Guest other = new Guest("Anna", "Papa", "anna@example.com", "6900000001", "Greece", "AB999999");
+        ReflectionTestUtils.setField(other, "id", 2L);
+        when(guests.findByEmailIgnoreCase("anna@example.com")).thenReturn(Optional.of(other));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> manager.updateGuest(1L, "Maria", "Doe", "anna@example.com", "6900000000", "Greece", "AA123",
+                        false, "reception", false));
+        assertTrue(e.getMessage().contains("Email already registered"));
+    }
+
+    @Test
+    void updateGuestRejectsShortFirstName() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> manager.updateGuest(1L, "M", "Doe", "maria@example.com", "6900000000", "Greece", "AA123",
+                        false, "reception", false));
+        assertTrue(e.getMessage().contains("First name must contain at least 2 characters"));
+    }
+
+    @Test
+    void updateGuestRejectsInvalidEmail() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> manager.updateGuest(1L, "Maria", "Doe", "maria.example.com", "6900000000", "Greece", "AA123",
+                        false, "reception", false));
+        assertTrue(e.getMessage().contains("Valid email is required"));
+    }
+
+    @Test
+    void updateGuestRecordsEventWithOldAndNewEmailAndSendsNotice() {
+        manager.updateGuest(1L, "Maria", "Doe", "maria.doe@example.com", "6900000000", "Greece", "AA123", false,
+                "reception", true);
+
+        ArgumentCaptor<HotelEvent> captor = ArgumentCaptor.forClass(HotelEvent.class);
+        verify(events).save(captor.capture());
+        assertEquals("GUEST", captor.getValue().getEntityType());
+        assertEquals("UPDATED", captor.getValue().getAction());
+        assertEquals("maria@example.com->maria.doe@example.com", captor.getValue().getDetails());
+        assertEquals(List.of("TO=maria.doe@example.com|SUBJECT=Profile updated|BODY=Your guest profile was updated"),
+                manager.outbox());
     }
 
     @Test
