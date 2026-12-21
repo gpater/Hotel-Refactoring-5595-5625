@@ -27,10 +27,11 @@ public class HotelManager {
     private final EventService eventService;
     private final NotificationService notificationService;
     private final RoomService roomService;
+    private final GuestService guestService;
 
     public HotelManager(RoomRepository r, GuestRepository g, ReservationRepository b, PaymentRepository p,
                         PricingService pricing, EventService eventService, NotificationService notificationService,
-                        RoomService roomService) {
+                        RoomService roomService, GuestService guestService) {
         rooms = r;
         guests = g;
         reservations = b;
@@ -39,6 +40,7 @@ public class HotelManager {
         this.pricing = pricing;
         this.notificationService = notificationService;
         this.roomService = roomService;
+        this.guestService = guestService;
     }
 
     public List<Reservation> searchReservations(SearchRequest request) {
@@ -391,66 +393,16 @@ public class HotelManager {
 
 	public Guest createGuest(String firstName, String lastName, String email, String phone, String country,
 			String documentNumber, boolean vip, String actor, boolean sendWelcome) {
-		List<String> e = new ArrayList<>();
-		if (firstName == null || firstName.trim().length() < 2)
-			e.add("First name must contain at least 2 characters");
-		if (lastName == null || lastName.trim().length() < 2)
-			e.add("Last name must contain at least 2 characters");
-		if (email == null || !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"))
-			e.add("Valid email is required");
-		if (email != null && guests.findByEmailIgnoreCase(email.trim()).isPresent())
-			e.add("Email already registered");
-		if (phone != null && !phone.isBlank() && !phone.matches("[+0-9 ()-]{7,25}"))
-			e.add("Invalid phone");
-		if (country == null || country.isBlank())
-			e.add("Country is required");
-		if (!e.isEmpty())
-			throw new IllegalArgumentException(String.join("; ", e));
-		Guest g = new Guest(firstName.trim(), lastName.trim(), email.trim().toLowerCase(), clean(phone), country.trim(),
-				clean(documentNumber));
-		g.setVip(vip);
-		g = guests.save(g);
-		eventService.log("GUEST", g.getId(), "CREATED", actor, "email=" + g.getEmail() + ", vip=" + vip,
-				LocalDateTime.now());
-		if (sendWelcome)
-			notificationService.addToOutbox("TO=" + g.getEmail() + "|SUBJECT=Welcome|BODY=Welcome " + g.getFirstName());
-		return g;
 
+        return guestService.createGuest(firstName, lastName, email, phone, country,
+                documentNumber, vip, actor, sendWelcome);
 	}
 
 	public Guest updateGuest(Long id, String firstName, String lastName, String email, String phone, String country,
 			String documentNumber, boolean vip, String actor, boolean sendNotice) {
-		Guest g = getGuest(id);
-		List<String> e = new ArrayList<>();
-		if (firstName == null || firstName.trim().length() < 2)
-			e.add("First name must contain at least 2 characters");
-		if (lastName == null || lastName.trim().length() < 2)
-			e.add("Last name must contain at least 2 characters");
-		if (email == null || !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"))
-			e.add("Valid email is required");
-		Optional<Guest> old = email == null ? Optional.empty() : guests.findByEmailIgnoreCase(email.trim());
-		if (old.isPresent() && !old.get().getId().equals(id))
-			e.add("Email already registered");
-		if (phone != null && !phone.isBlank() && !phone.matches("[+0-9 ()-]{7,25}"))
-			e.add("Invalid phone");
-		if (country == null || country.isBlank())
-			e.add("Country is required");
-		if (!e.isEmpty())
-			throw new IllegalArgumentException(String.join("; ", e));
-		String changes = g.getEmail() + "->" + email;
-		g.setFirstName(firstName.trim());
-		g.setLastName(lastName.trim());
-		g.setEmail(email.trim().toLowerCase());
-		g.setPhone(clean(phone));
-		g.setCountry(country.trim());
-		g.setDocumentNumber(clean(documentNumber));
-		g.setVip(vip);
-		guests.save(g);
-		eventService.log("GUEST", id, "UPDATED", actor, changes, LocalDateTime.now());
-		if (sendNotice)
-			notificationService.addToOutbox("TO=" + g.getEmail() + "|SUBJECT=Profile updated|BODY=Your guest profile was updated");
-		return g;
 
+        return guestService.updateGuest(id, firstName, lastName, email, phone, country,
+                documentNumber, vip, actor, sendNotice);
 	}
 
 	public String managementReport(LocalDate from, LocalDate to, boolean includeCancelled, boolean details,
@@ -546,5 +498,4 @@ public class HotelManager {
 		return s == null || s.isBlank() ? null : s.trim();
 
 	}
-
 }
