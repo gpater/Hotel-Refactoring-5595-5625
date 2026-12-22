@@ -97,4 +97,12 @@ public class GuestService {
         String c = clean(s);
         return c == null ? null : c.toLowerCase();
     }
+
+    public Guest getGuest(Long id) {
+        return guests.findById(id).orElseThrow(() -> new IllegalArgumentException("Guest not found"));
+    }
+
+    public List<Guest> allGuests() {
+        return guests.findAllByOrderByLastNameAscFirstNameAsc();
+    }
 }

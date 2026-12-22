@@ -448,8 +448,7 @@ public class HotelManager {
 	}
 
 	public Guest getGuest(Long id) {
-		return guests.findById(id).orElseThrow(() -> new IllegalArgumentException("Guest not found"));
-
+		return guestService.getGuest(id);
 	}
 
 	public List<Room> allRooms() {
@@ -462,7 +461,7 @@ public class HotelManager {
 	}
 
 	public List<Guest> allGuests() {
-		return guests.findAllByOrderByLastNameAscFirstNameAsc();
+		return guestService.allGuests();
 
 	}
 
