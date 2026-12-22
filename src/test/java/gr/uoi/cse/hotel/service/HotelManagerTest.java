@@ -34,9 +34,10 @@ class HotelManagerTest {
         PricingService pricingService = new PricingService();
         RoomService roomService = new RoomService(eventService, rooms);
         GuestService guestService = new GuestService(guests, eventService, notificationService);
+        PaymentService paymentService = new PaymentService(payments, reservations, eventService, notificationService);
 
         manager = new HotelManager(rooms, guests, reservations, payments, pricingService, eventService,
-                notificationService, roomService, guestService);
+                notificationService, roomService, guestService, paymentService);
 
         room = new Room("102", RoomType.DOUBLE, 2, new BigDecimal("100"));
         guest = new Guest("Maria", "Doe", "maria@example.com", "6900000000", "Greece", "AA123");

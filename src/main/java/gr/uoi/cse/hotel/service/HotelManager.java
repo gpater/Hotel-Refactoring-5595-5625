@@ -28,10 +28,11 @@ public class HotelManager {
     private final NotificationService notificationService;
     private final RoomService roomService;
     private final GuestService guestService;
+    private final PaymentService paymentService;
 
     public HotelManager(RoomRepository r, GuestRepository g, ReservationRepository b, PaymentRepository p,
                         PricingService pricing, EventService eventService, NotificationService notificationService,
-                        RoomService roomService, GuestService guestService) {
+                        RoomService roomService, GuestService guestService, PaymentService paymentService) {
         rooms = r;
         guests = g;
         reservations = b;
@@ -41,6 +42,7 @@ public class HotelManager {
         this.notificationService = notificationService;
         this.roomService = roomService;
         this.guestService = guestService;
+        this.paymentService = paymentService;
     }
 
     public List<Reservation> searchReservations(SearchRequest request) {
@@ -168,7 +170,7 @@ public class HotelManager {
         r = reservations.save(r);
 
         if (deposit != null && deposit.compareTo(BigDecimal.ZERO) > 0)
-            recordPaymentInternal(r, deposit, paymentMethod, "DEPOSIT-" + r.getCode(), actor);
+            paymentService.recordPaymentInternal(r, deposit, paymentMethod, "DEPOSIT-" + r.getCode(), actor);
 
         eventService.log("RESERVATION", r.getId(), "CREATED", actor,
                 "room=" + room.getNumber() + ", total=" + total, now);
@@ -341,7 +343,7 @@ public class HotelManager {
 		r.setTotalAmount(r.getTotalAmount().add(charges));
 		BigDecimal balance = r.getTotalAmount().subtract(r.getPaidAmount());
 		if (balance.signum() > 0)
-			recordPaymentInternal(r, balance, request.paymentMethod(), request.paymentReference(), actor);
+			paymentService.recordPaymentInternal(r, balance, request.paymentMethod(), request.paymentReference(), actor);
 		r.setStatus(ReservationStatus.CHECKED_OUT);
 		r.setActualCheckOut(LocalDateTime.now());
 		r.setUpdatedAt(LocalDateTime.now());
@@ -361,34 +363,7 @@ public class HotelManager {
 
 	public Payment recordPayment(Long id, BigDecimal amount, String method, String reference, String actor,
 			boolean sendReceipt) {
-		Reservation r = getReservation(id);
-		Payment p = recordPaymentInternal(r, amount, method, reference, actor);
-		if (sendReceipt)
-			notificationService.addToOutbox("TO=" + r.getGuest().getEmail() + "|SUBJECT=Payment receipt|BODY=Received EUR " + amount
-					+ " for " + r.getCode());
-		return p;
-
-	}
-
-	private Payment recordPaymentInternal(Reservation r, BigDecimal amount, String method, String reference,
-			String actor) {
-		if (amount == null || amount.signum() <= 0)
-			throw new IllegalArgumentException("Payment amount must be positive");
-		if (method == null || !List.of("CASH", "CARD", "BANK_TRANSFER").contains(method))
-			throw new IllegalArgumentException("Invalid payment method");
-		if (reference == null || reference.isBlank())
-			throw new IllegalArgumentException("Payment reference is required");
-		Payment p = payments.save(new Payment(r, amount, method, reference.trim(), LocalDateTime.now(), false));
-		r.setPaidAmount(r.getPaidAmount().add(amount));
-		r.setPaymentStatus(r.getPaidAmount().compareTo(r.getTotalAmount()) >= 0 ? PaymentStatus.PAID
-				: PaymentStatus.PARTIALLY_PAID);
-		if (r.getStatus() == ReservationStatus.PENDING)
-			r.setStatus(ReservationStatus.CONFIRMED);
-		reservations.save(r);
-        eventService.log("PAYMENT", p.getId(), "RECEIVED", actor,
-                "reservation=" + r.getCode() + ", amount=" + amount, LocalDateTime.now());
-		return p;
-
+		return paymentService.recordPayment(id, amount, method, reference, actor, sendReceipt);
 	}
 
 	public Guest createGuest(GuestRequest request, String actor, boolean sendWelcome) {
@@ -471,7 +446,7 @@ public class HotelManager {
 	}
 
 	public List<Payment> payments(Long id) {
-		return payments.findByReservationIdOrderByPaidAt(id);
+		return paymentService.payments(id);
 
 	}
 
