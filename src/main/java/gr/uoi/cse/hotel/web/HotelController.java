@@ -240,7 +240,8 @@ public class HotelController {
 			@RequestParam(defaultValue = "reception") String actor,
 			@RequestParam(defaultValue = "true") boolean sendWelcome, RedirectAttributes f) {
 		try {
-			manager.createGuest(firstName, lastName, email, phone, country, documentNumber, vip, actor, sendWelcome);
+            GuestRequest request = new GuestRequest(firstName, lastName, email, phone, country, documentNumber, vip);
+			manager.createGuest(request, actor, sendWelcome);
 			f.addFlashAttribute("message", "Guest created");
 			return "redirect:/guests";
 

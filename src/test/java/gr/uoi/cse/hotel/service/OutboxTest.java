@@ -25,7 +25,15 @@ class OutboxTest {
 
     @BeforeEach
     void setup() {
-        manager = new HotelManager(rooms, guests, reservations, payments, new PricingService(), new EventService(events), new NotificationService(), new RoomService(new EventService(events), rooms));
+        EventService eventService = new EventService(events);
+        NotificationService notificationService = new NotificationService();
+        PricingService pricingService = new PricingService();
+        RoomService roomService = new RoomService(eventService, rooms);
+        GuestService guestService = new GuestService(guests, eventService, notificationService);
+
+        manager = new HotelManager(rooms, guests, reservations, payments, pricingService, eventService,
+                notificationService, roomService, guestService);
+
         room = new Room("102", RoomType.DOUBLE, 2, new BigDecimal("100"));
         guest = new Guest("Maria", "Doe", "maria@example.com", "6900000000", "Greece", "AA123");
         when(rooms.findById(1L)).thenReturn(Optional.of(room));
@@ -115,8 +123,8 @@ class OutboxTest {
 
     @Test
     void guestWelcomeIsQueuedOnCreation() {
-        manager.createGuest("Anna", "Papa", "anna@example.com", "6900000001", "Greece", "AB999999", false,
-                "reception", true);
+        manager.createGuest(new GuestRequest("Anna", "Papa", "anna@example.com", "6900000001", "Greece",
+                "AB999999", false), "reception", true);
 
         assertEquals(List.of("TO=anna@example.com|SUBJECT=Welcome|BODY=Welcome Anna"), manager.outbox());
     }
@@ -145,8 +153,8 @@ class OutboxTest {
 
     @Test
     void clearOutboxRemovesQueuedMessages() {
-        manager.createGuest("Anna", "Papa", "anna@example.com", "6900000001", "Greece", "AB999999", false,
-                "reception", true);
+        manager.createGuest(new GuestRequest("Anna", "Papa", "anna@example.com", "6900000001", "Greece",
+                "AB999999", false), "reception", true);
         assertEquals(1, manager.outbox().size());
 
         manager.clearOutbox();

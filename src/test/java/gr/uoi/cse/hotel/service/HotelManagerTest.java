@@ -292,8 +292,8 @@ class HotelManagerTest {
 
     @Test
     void createGuestRecordsCreatedEventWithNormalizedEmail() {
-        manager.createGuest("Anna", "Papa", "Anna@Example.com", "6900000001", "Greece", "AB999999", true,
-                "reception", false);
+        manager.createGuest(new GuestRequest("Anna", "Papa", "Anna@Example.com", "6900000001", "Greece",
+                "AB999999", true), "reception", false);
 
         ArgumentCaptor<HotelEvent> captor = ArgumentCaptor.forClass(HotelEvent.class);
         verify(events).save(captor.capture());

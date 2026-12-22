@@ -1,5 +1,6 @@
 package gr.uoi.cse.hotel.service;
 
+import gr.uoi.cse.hotel.dto.GuestRequest;
 import gr.uoi.cse.hotel.model.Guest;
 import gr.uoi.cse.hotel.repository.EventRepository;
 import gr.uoi.cse.hotel.repository.GuestRepository;
@@ -22,7 +23,8 @@ class GuestServiceTest {
     }
 
     private Guest create(String first, String last, String email, String phone, String country) {
-        return service.createGuest(first, last, email, phone, country, null, false, "test", false);
+        GuestRequest request = new GuestRequest(first, last, email, phone, country, null, false);
+        return service.createGuest(request, "test", false);
     }
 
     @Test
@@ -89,8 +91,7 @@ class GuestServiceTest {
     @Test
     void rejectsInvalidPhone() {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> service.createGuest("Maria", "Doe", "maria@example.com", "abc", "Greece", null,
-                        false, "test", false));
+                () -> create("Maria", "Doe", "maria@example.com", "abc", "Greece"));
         assertTrue(e.getMessage().contains("Invalid phone"));
     }
 

@@ -1,5 +1,6 @@
 package gr.uoi.cse.hotel.service;
 
+import gr.uoi.cse.hotel.dto.GuestRequest;
 import gr.uoi.cse.hotel.model.Guest;
 import gr.uoi.cse.hotel.repository.GuestRepository;
 import org.springframework.stereotype.Service;
@@ -23,19 +24,18 @@ public class GuestService {
         this.notifications = notifications;
     }
 
-    public Guest createGuest(String firstName, String lastName, String email, String phone, String country,
-                             String documentNumber, boolean vip, String actor, boolean sendWelcome) {
+    public Guest createGuest(GuestRequest request, String actor, boolean sendWelcome) {
 
-        Guest guest = new Guest(clean(firstName), clean(lastName), lower(email), clean(phone), clean(country),
-                clean(documentNumber));
+        Guest guest = new Guest(clean(request.firstName()), clean(request.lastName()), lower(request.email()),
+                clean(request.phone()), clean(request.country()), clean(request.documentNumber()));
 
         List<String> errors = validate(guest, null);
         if (!errors.isEmpty())
             throw new IllegalArgumentException(String.join("; ", errors));
 
-        guest.setVip(vip);
+        guest.setVip(request.vip());
         guest = guests.save(guest);
-        events.log("GUEST", guest.getId(), "CREATED", actor, "email=" + guest.getEmail() + ", vip=" + vip,
+        events.log("GUEST", guest.getId(), "CREATED", actor, "email=" + guest.getEmail() + ", vip=" + request.vip(),
                 LocalDateTime.now());
         if (sendWelcome)
             notifications.addToOutbox("TO=" + guest.getEmail() + "|SUBJECT=Welcome|BODY=Welcome " + guest.getFirstName());
