@@ -260,7 +260,8 @@ public class HotelController {
 			@RequestParam(defaultValue = "reception") String actor,
 			@RequestParam(defaultValue = "true") boolean sendNotice, RedirectAttributes f) {
 		try {
-			manager.updateGuest(id, firstName, lastName, email, phone, country, documentNumber, vip, actor, sendNotice);
+            GuestRequest request = new GuestRequest(firstName, lastName, email, phone, country, documentNumber,vip);
+			manager.updateGuest(id, request , actor, sendNotice);
 			f.addFlashAttribute("message", "Guest updated");
 			return "redirect:/guests";
 

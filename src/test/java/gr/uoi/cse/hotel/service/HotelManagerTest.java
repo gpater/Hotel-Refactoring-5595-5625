@@ -306,8 +306,8 @@ class HotelManagerTest {
 
     @Test
     void updateGuestRecordsUpdatedEventWithOldAndNewEmail() {
-        manager.updateGuest(1L, "Maria", "Doe", "maria.doe@example.com", "6900000000", "Greece", "AA123", false,
-                "reception", false);
+        manager.updateGuest(1L, new GuestRequest("Maria", "Doe", "maria.doe@example.com", "6900000000", "Greece",
+                "AA123", false), "reception", false);
 
         ArgumentCaptor<HotelEvent> captor = ArgumentCaptor.forClass(HotelEvent.class);
         verify(events).save(captor.capture());
@@ -320,8 +320,8 @@ class HotelManagerTest {
 
     @Test
     void updateGuestKeepsOwnEmailWithoutDuplicateError() {
-        manager.updateGuest(1L, "Maria", "Doe", "maria@example.com", "6900000000", "Greece", "AA123", false,
-                "reception", false);
+        manager.updateGuest(1L, new GuestRequest("Maria", "Doe", "maria@example.com", "6900000000", "Greece",
+                "AA123", false), "reception", false);
 
         assertEquals("maria@example.com", guest.getEmail());
     }
@@ -333,31 +333,31 @@ class HotelManagerTest {
         when(guests.findByEmailIgnoreCase("anna@example.com")).thenReturn(Optional.of(other));
 
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> manager.updateGuest(1L, "Maria", "Doe", "anna@example.com", "6900000000", "Greece", "AA123",
-                        false, "reception", false));
+                () -> manager.updateGuest(1L, new GuestRequest("Maria", "Doe", "anna@example.com", "6900000000",
+                        "Greece", "AA123", false), "reception", false));
         assertTrue(e.getMessage().contains("Email already registered"));
     }
 
     @Test
     void updateGuestRejectsShortFirstName() {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> manager.updateGuest(1L, "M", "Doe", "maria@example.com", "6900000000", "Greece", "AA123",
-                        false, "reception", false));
+                () -> manager.updateGuest(1L, new GuestRequest("M", "Doe", "maria@example.com", "6900000000",
+                        "Greece", "AA123", false), "reception", false));
         assertTrue(e.getMessage().contains("First name must contain at least 2 characters"));
     }
 
     @Test
     void updateGuestRejectsInvalidEmail() {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> manager.updateGuest(1L, "Maria", "Doe", "maria.example.com", "6900000000", "Greece", "AA123",
-                        false, "reception", false));
+                () -> manager.updateGuest(1L, new GuestRequest("Maria", "Doe", "maria.example.com", "6900000000",
+                        "Greece", "AA123", false), "reception", false));
         assertTrue(e.getMessage().contains("Valid email is required"));
     }
 
     @Test
     void updateGuestRecordsEventWithOldAndNewEmailAndSendsNotice() {
-        manager.updateGuest(1L, "Maria", "Doe", "maria.doe@example.com", "6900000000", "Greece", "AA123", false,
-                "reception", true);
+        manager.updateGuest(1L, new GuestRequest("Maria", "Doe", "maria.doe@example.com", "6900000000", "Greece",
+                "AA123", false), "reception", true);
 
         ArgumentCaptor<HotelEvent> captor = ArgumentCaptor.forClass(HotelEvent.class);
         verify(events).save(captor.capture());

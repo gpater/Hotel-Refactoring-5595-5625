@@ -131,8 +131,8 @@ class OutboxTest {
 
     @Test
     void profileUpdateIsQueuedWhenRequested() {
-        manager.updateGuest(1L, "Maria", "Doe", "maria@example.com", "6900000000", "Greece", "AA123", false,
-                "reception", true);
+        manager.updateGuest(1L, new GuestRequest("Maria", "Doe", "maria@example.com", "6900000000", "Greece",
+                "AA123", false), "reception", true);
 
         assertEquals(List.of("TO=maria@example.com|SUBJECT=Profile updated|BODY=Your guest profile was updated"),
                 manager.outbox());

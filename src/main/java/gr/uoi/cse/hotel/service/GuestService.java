@@ -42,14 +42,13 @@ public class GuestService {
         return guest;
     }
 
-    public Guest updateGuest(Long id, String firstName, String lastName, String email, String phone, String country,
-                             String documentNumber, boolean vip, String actor, boolean sendNotice) {
+    public Guest updateGuest(Long id, GuestRequest request, String actor, boolean sendNotice) {
 
         Guest guest = guests.findById(id).orElseThrow(() -> new IllegalArgumentException("Guest not found"));
         String oldEmail = guest.getEmail();
 
-        Guest changed = new Guest(clean(firstName), clean(lastName), lower(email), clean(phone), clean(country),
-                clean(documentNumber));
+        Guest changed = new Guest(clean(request.firstName()), clean(request.lastName()), lower(request.email()), clean(request.phone()), clean(request.country()),
+                clean(request.documentNumber()));
 
         List<String> errors = validate(changed, id);
         if (!errors.isEmpty())
@@ -61,10 +60,10 @@ public class GuestService {
         guest.setPhone(changed.getPhone());
         guest.setCountry(changed.getCountry());
         guest.setDocumentNumber(changed.getDocumentNumber());
-        guest.setVip(vip);
+        guest.setVip(request.vip());
         guests.save(guest);
 
-        events.log("GUEST", id, "UPDATED", actor, oldEmail + "->" + email, LocalDateTime.now());
+        events.log("GUEST", id, "UPDATED", actor, oldEmail + "->" + guest.getEmail(), LocalDateTime.now());
         if (sendNotice)
             notifications.addToOutbox("TO=" + guest.getEmail() + "|SUBJECT=Profile updated|BODY=Your guest profile was updated");
         return guest;

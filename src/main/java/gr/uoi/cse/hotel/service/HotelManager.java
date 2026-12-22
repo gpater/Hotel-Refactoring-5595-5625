@@ -396,11 +396,9 @@ public class HotelManager {
         return guestService.createGuest(request, actor, sendWelcome);
 	}
 
-	public Guest updateGuest(Long id, String firstName, String lastName, String email, String phone, String country,
-			String documentNumber, boolean vip, String actor, boolean sendNotice) {
+	public Guest updateGuest(Long id, GuestRequest request, String actor, boolean sendNotice) {
 
-        return guestService.updateGuest(id, firstName, lastName, email, phone, country,
-                documentNumber, vip, actor, sendNotice);
+        return guestService.updateGuest(id, request, actor, sendNotice);
 	}
 
 	public String managementReport(LocalDate from, LocalDate to, boolean includeCancelled, boolean details,
