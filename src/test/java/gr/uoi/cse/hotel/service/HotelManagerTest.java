@@ -131,7 +131,7 @@ class HotelManagerTest {
     void paymentConfirmsPendingReservation() {
         Reservation r = reservation(ReservationStatus.PENDING, new BigDecimal("200"));
         when(reservations.findById(5L)).thenReturn(Optional.of(r));
-        manager.recordPayment(5L, new BigDecimal("50"), "CARD", "TX-1", "test", false);
+        manager.recordPayment(5L, new PaymentRequest(new BigDecimal("50"), "CARD", "TX-1", false), "test");
         assertEquals(ReservationStatus.CONFIRMED, r.getStatus());
         assertEquals(PaymentStatus.PARTIALLY_PAID, r.getPaymentStatus());
         assertEquals(new BigDecimal("50"), r.getPaidAmount());
@@ -143,7 +143,7 @@ class HotelManagerTest {
         Reservation r = reservation(ReservationStatus.CONFIRMED, new BigDecimal("200"));
         r.setPaidAmount(new BigDecimal("50"));
         when(reservations.findById(5L)).thenReturn(Optional.of(r));
-        manager.recordPayment(5L, new BigDecimal("150"), "CASH", "RCPT-1", "test", false);
+        manager.recordPayment(5L, new PaymentRequest(new BigDecimal("150"), "CASH", "RCPT-1", false), "test");
         assertEquals(PaymentStatus.PAID, r.getPaymentStatus());
 
     }
@@ -279,7 +279,7 @@ class HotelManagerTest {
         Reservation r = reservation(ReservationStatus.CONFIRMED, new BigDecimal("200"));
         when(reservations.findById(5L)).thenReturn(Optional.of(r));
 
-        manager.recordPayment(5L, new BigDecimal("50"), "CARD", "TX-2", "test", false);
+        manager.recordPayment(5L, new PaymentRequest(new BigDecimal("50"), "CARD", "TX-1", false), "test");
 
         ArgumentCaptor<HotelEvent> captor = ArgumentCaptor.forClass(HotelEvent.class);
         verify(events).save(captor.capture());

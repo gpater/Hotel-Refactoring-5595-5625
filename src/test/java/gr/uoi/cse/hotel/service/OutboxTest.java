@@ -101,7 +101,7 @@ class OutboxTest {
         Reservation r = reservation(ReservationStatus.CONFIRMED, new BigDecimal("200"));
         when(reservations.findById(5L)).thenReturn(Optional.of(r));
 
-        manager.recordPayment(5L, new BigDecimal("50"), "CARD", "TX-3", "test", true);
+        manager.recordPayment(5L, new PaymentRequest(new BigDecimal("50"), "CARD", "TX-3", true), "test");
 
         assertEquals(List.of("TO=maria@example.com|SUBJECT=Payment receipt|BODY=Received EUR 50 for RSV-X"),
                 manager.outbox());

@@ -179,7 +179,7 @@ public class HotelController {
 			@RequestParam String reference, @RequestParam(defaultValue = "reception") String actor,
 			@RequestParam(defaultValue = "true") boolean sendReceipt, RedirectAttributes f) {
 		try {
-			manager.recordPayment(id, amount, method, reference, actor, sendReceipt);
+            manager.recordPayment(id, new PaymentRequest(amount, method, reference, sendReceipt), actor);
 			f.addFlashAttribute("message", "Payment recorded");
 
 		} catch (RuntimeException e) {

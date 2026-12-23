@@ -361,9 +361,8 @@ public class HotelManager {
 		return r;
 	}
 
-	public Payment recordPayment(Long id, BigDecimal amount, String method, String reference, String actor,
-			boolean sendReceipt) {
-		return paymentService.recordPayment(id, amount, method, reference, actor, sendReceipt);
+	public Payment recordPayment(Long id, PaymentRequest request, String actor) {
+		return paymentService.recordPayment(id, request, actor);
 	}
 
 	public Guest createGuest(GuestRequest request, String actor, boolean sendWelcome) {

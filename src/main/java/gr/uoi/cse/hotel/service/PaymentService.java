@@ -1,5 +1,6 @@
 package gr.uoi.cse.hotel.service;
 
+import gr.uoi.cse.hotel.dto.PaymentRequest;
 import gr.uoi.cse.hotel.model.Payment;
 import gr.uoi.cse.hotel.model.PaymentStatus;
 import gr.uoi.cse.hotel.model.Reservation;
@@ -30,15 +31,14 @@ public class PaymentService {
         this.notificationService = notificationService;
     }
 
-    public Payment recordPayment(Long id, BigDecimal amount, String method, String reference, String actor,
-                                 boolean sendReceipt) {
+    public Payment recordPayment(Long id, PaymentRequest request, String actor) {
         Reservation reservation = reservationRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Reservation not found"));
 
-        Payment p = recordPaymentInternal(reservation, amount, method, reference, actor);
-        if (sendReceipt)
+        Payment p = recordPaymentInternal(reservation, request.amount(), request.method(), request.reference(), actor);
+        if (request.sendReceipt())
             notificationService.addToOutbox("TO=" + reservation.getGuest().getEmail()
-                    + "|SUBJECT=Payment receipt|BODY=Received EUR " + amount + " for " + reservation.getCode());
+                    + "|SUBJECT=Payment receipt|BODY=Received EUR " + request.amount() + " for " + reservation.getCode());
         return p;
     }
 
