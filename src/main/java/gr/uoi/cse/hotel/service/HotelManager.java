@@ -225,48 +225,7 @@ public class HotelManager {
     }
 
     public Reservation cancelReservation(Long id, CancellationRequest request, String actor) {
-
-        Reservation r = getReservation(id);
-        if (r.getStatus() == ReservationStatus.CHECKED_IN || r.getStatus() == ReservationStatus.CHECKED_OUT)
-            throw new IllegalStateException("Checked-in or completed stay cannot be cancelled");
-        if (r.getStatus() == ReservationStatus.CANCELLED)
-            throw new IllegalStateException("Reservation is already cancelled");
-        if (request.reason() == null || request.reason().trim().length() < 5)
-            throw new IllegalArgumentException("Cancellation reason must have at least 5 characters");
-
-        BigDecimal fee = BigDecimal.ZERO;
-        long days = Duration.between(LocalDate.now().atStartOfDay(), r.getCheckInDate().atStartOfDay()).toDays();
-        if (!request.waiveFee()) {
-            if (days < 1)
-                fee = r.getTotalAmount();
-            else if (days < 3)
-                fee = r.getTotalAmount().multiply(new BigDecimal("0.50"));
-            else if (days < 7)
-                fee = r.getRoomAmount().divide(
-                        new BigDecimal(
-                                Math.max(1,
-                                        Duration.between(r.getCheckInDate().atStartOfDay(),
-                                                r.getCheckOutDate().atStartOfDay()).toDays())),
-                        2, RoundingMode.HALF_UP);
-        }
-
-        BigDecimal refundAmount = r.getPaidAmount().subtract(fee).max(BigDecimal.ZERO);
-        if (request.refund() && refundAmount.compareTo(BigDecimal.ZERO) > 0) {
-            payments.save(new Payment(r, refundAmount.negate(), "REFUND", "CANCEL-" + r.getCode(), LocalDateTime.now(),
-                    true));
-            r.setPaidAmount(r.getPaidAmount().subtract(refundAmount));
-            r.setPaymentStatus(PaymentStatus.REFUNDED);
-        }
-
-        r.setStatus(ReservationStatus.CANCELLED);
-        r.setUpdatedAt(LocalDateTime.now());
-        reservations.save(r);
-        eventService.log("RESERVATION", id, "CANCELLED", actor,
-                "reason=" + request.reason().trim() + ", fee=" + fee + ", refund=" + refundAmount, LocalDateTime.now());
-        if (request.notifyGuest())
-            notificationService.addToOutbox("TO=" + r.getGuest().getEmail() + "|SUBJECT=Reservation cancelled|BODY=Cancellation fee EUR "
-                    + fee + ", refund EUR " + refundAmount);
-        return r;
+        return reservationService.cancelReservation(id, request, actor);
     }
 
 	public Reservation checkIn(Long id, CheckInRequest request, String actor) {
