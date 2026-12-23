@@ -66,4 +66,9 @@ public class PaymentService {
     public List<Payment> payments(Long id) {
         return paymentRepository.findByReservationIdOrderByPaidAt(id);
     }
+
+    public void recordRefund(Reservation r, BigDecimal refundAmount) {
+        paymentRepository.save(new Payment(r, refundAmount.negate(), "REFUND", "CANCEL-" + r.getCode(),
+                LocalDateTime.now(), true));
+    }
 }
