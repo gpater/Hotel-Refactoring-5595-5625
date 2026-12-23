@@ -29,10 +29,11 @@ public class HotelManager {
     private final RoomService roomService;
     private final GuestService guestService;
     private final PaymentService paymentService;
+    private final ReservationService reservationService;
 
     public HotelManager(RoomRepository r, GuestRepository g, ReservationRepository b, PaymentRepository p,
                         PricingService pricing, EventService eventService, NotificationService notificationService,
-                        RoomService roomService, GuestService guestService, PaymentService paymentService) {
+                        RoomService roomService, GuestService guestService, PaymentService paymentService, ReservationService reservationService) {
         rooms = r;
         guests = g;
         reservations = b;
@@ -43,6 +44,7 @@ public class HotelManager {
         this.roomService = roomService;
         this.guestService = guestService;
         this.paymentService = paymentService;
+        this.reservationService = reservationService;
     }
 
     public List<Reservation> searchReservations(SearchRequest request) {
@@ -417,7 +419,7 @@ public class HotelManager {
 	}
 
 	public Reservation getReservation(Long id) {
-		return reservations.findById(id).orElseThrow(() -> new IllegalArgumentException("Reservation not found"));
+		return reservationService.getReservation(id);
 
 	}
 
@@ -440,8 +442,7 @@ public class HotelManager {
 	}
 
 	public List<Reservation> allReservations() {
-		return reservations.findAllByOrderByCheckInDateDesc();
-
+		return reservationService.allReservations();
 	}
 
 	public List<Payment> payments(Long id) {
