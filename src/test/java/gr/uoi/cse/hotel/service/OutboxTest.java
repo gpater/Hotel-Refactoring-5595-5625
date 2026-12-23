@@ -31,7 +31,8 @@ class OutboxTest {
         RoomService roomService = new RoomService(eventService, rooms);
         GuestService guestService = new GuestService(guests, eventService, notificationService);
         PaymentService paymentService = new PaymentService(payments, reservations, eventService, notificationService);
-        ReservationService reservationService = new ReservationService(reservations, eventService);
+        ReservationService reservationService = new ReservationService(reservations, eventService, guests,
+                rooms, paymentService, notificationService);
 
         manager = new HotelManager(rooms, guests, reservations, payments, pricingService, eventService,
                 notificationService, roomService, guestService, paymentService, reservationService);

@@ -1,9 +1,12 @@
 package gr.uoi.cse.hotel.service;
+import gr.uoi.cse.hotel.dto.CheckInRequest;
 import gr.uoi.cse.hotel.dto.SearchRequest;
 import gr.uoi.cse.hotel.model.PaymentStatus;
 import gr.uoi.cse.hotel.model.Reservation;
 import gr.uoi.cse.hotel.model.ReservationStatus;
+import gr.uoi.cse.hotel.repository.GuestRepository;
 import gr.uoi.cse.hotel.repository.ReservationRepository;
+import gr.uoi.cse.hotel.repository.RoomRepository;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -18,11 +21,23 @@ public class ReservationService {
 
     private final ReservationRepository reservations;
     private final EventService eventService;
+    private final GuestRepository guests;
+    private final RoomRepository rooms;
+    private final PaymentService paymentService;
+    private final NotificationService notificationService;
 
     public ReservationService(ReservationRepository reservations,
-                              EventService eventService){
+                              EventService eventService,
+                              GuestRepository guests,
+                              RoomRepository rooms,
+                              PaymentService paymentService,
+                              NotificationService notificationService) {
         this.reservations = reservations;
         this.eventService = eventService;
+        this.guests = guests;
+        this.rooms = rooms;
+        this.paymentService = paymentService;
+        this.notificationService = notificationService;
     }
 
     public Reservation getReservation(Long id){
@@ -104,5 +119,41 @@ public class ReservationService {
                 "period=" + from + "/" + to + ", rows=" + list.size(), LocalDateTime.now());
         return b.toString();
 
+    }
+
+    public Reservation checkIn(Long id, CheckInRequest request, String actor) {
+
+        Reservation r = getReservation(id);
+        if (r.getStatus() != ReservationStatus.CONFIRMED)
+            throw new IllegalStateException("Only confirmed reservations can check in");
+        if (!LocalDate.now().equals(r.getCheckInDate()))
+            throw new IllegalStateException("Check-in is allowed only on arrival date");
+        if (request.actualAdults() < 1 || request.actualAdults() + request.actualChildren() > r.getRoom().getCapacity())
+            throw new IllegalArgumentException("Invalid guest count");
+        if (request.documentNumber() == null || request.documentNumber().trim().length() < 5)
+            throw new IllegalArgumentException("Identity document is required");
+        if (!request.roomInspected() || !r.getRoom().isClean())
+            throw new IllegalStateException("Room must be inspected and clean");
+
+        r.setAdults(request.actualAdults());
+        r.setChildren(request.actualChildren());
+        r.getGuest().setDocumentNumber(request.documentNumber().trim());
+        r.setStatus(ReservationStatus.CHECKED_IN);
+        r.setActualCheckIn(LocalDateTime.now());
+        r.setUpdatedAt(LocalDateTime.now());
+        r.getRoom().setClean(false);
+        reservations.save(r);
+        guests.save(r.getGuest());
+        rooms.save(r.getRoom());
+        eventService.log("RESERVATION", id, "CHECKED_IN", actor,
+                "guests=" + (request.actualAdults() + request.actualChildren()) + ", notes=" + clean(request.notes()), LocalDateTime.now());
+        if (request.sendWelcome())
+            notificationService.addToOutbox("TO=" + r.getGuest().getEmail() + "|SUBJECT=Welcome|BODY=Welcome to our hotel. Room "
+                    + r.getRoom().getNumber());
+        return r;
+    }
+
+    private String clean(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
     }
 }
