@@ -90,37 +90,44 @@ public class ReservationService {
                                    String format) {
         if (from == null || to == null || to.isBefore(from))
             throw new IllegalArgumentException("Invalid report dates");
+
         List<Reservation> list = reservations.findAllByOrderByCheckInDateDesc().stream()
                 .filter(r -> !r.getCheckInDate().isBefore(from) && !r.getCheckInDate().isAfter(to))
                 .filter(r -> includeCancelled || r.getStatus() != ReservationStatus.CANCELLED).toList();
+
+        String report = "CSV".equalsIgnoreCase(format)
+                ? buildCsv(list)
+                : buildText(from, to, list, details);
+
+        eventService.log("REPORT", null, "GENERATED", "manager",
+                "period=" + from + "/" + to + ", rows=" + list.size(), LocalDateTime.now());
+        return report;
+    }
+
+    private String buildCsv(List<Reservation> list) {
+        StringBuilder b = new StringBuilder("code,guest,room,arrival,status,total\n");
+        for (Reservation r : list)
+            b.append(r.getCode()).append(',').append(r.getGuest().getFullName()).append(',')
+                    .append(r.getRoom().getNumber()).append(',').append(r.getCheckInDate()).append(',')
+                    .append(r.getStatus()).append(',').append(r.getTotalAmount()).append('\n');
+        return b.toString();
+    }
+
+    private String buildText(LocalDate from, LocalDate to, List<Reservation> list, boolean details) {
         BigDecimal revenue = list.stream().filter(r -> r.getStatus() != ReservationStatus.CANCELLED)
                 .map(Reservation::getTotalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         long nights = list.stream().mapToLong(
                         r -> Duration.between(r.getCheckInDate().atStartOfDay(), r.getCheckOutDate().atStartOfDay()).toDays())
                 .sum();
-        StringBuilder b = new StringBuilder();
-        if ("CSV".equalsIgnoreCase(format)) {
-            b.append("code,guest,room,arrival,status,total\n");
+        StringBuilder b = new StringBuilder("HOTEL MANAGEMENT REPORT\nPeriod: ").append(from).append(" - ").append(to)
+                .append("\nReservations: ").append(list.size()).append("\nRoom nights: ").append(nights)
+                .append("\nRevenue: EUR ").append(revenue).append('\n');
+        if (details)
             for (Reservation r : list)
-                b.append(r.getCode()).append(',').append(r.getGuest().getFullName()).append(',')
-                        .append(r.getRoom().getNumber()).append(',').append(r.getCheckInDate()).append(',')
-                        .append(r.getStatus()).append(',').append(r.getTotalAmount()).append('\n');
-
-        } else {
-            b.append("HOTEL MANAGEMENT REPORT\nPeriod: ").append(from).append(" - ").append(to)
-                    .append("\nReservations: ").append(list.size()).append("\nRoom nights: ").append(nights)
-                    .append("\nRevenue: EUR ").append(revenue).append('\n');
-            if (details)
-                for (Reservation r : list)
-                    b.append(r.getCode()).append(" | ").append(r.getGuest().getFullName()).append(" | room ")
-                            .append(r.getRoom().getNumber()).append(" | ").append(r.getStatus()).append(" | EUR ")
-                            .append(r.getTotalAmount()).append('\n');
-
-        }
-        eventService.log("REPORT", null, "GENERATED", "manager",
-                "period=" + from + "/" + to + ", rows=" + list.size(), LocalDateTime.now());
+                b.append(r.getCode()).append(" | ").append(r.getGuest().getFullName()).append(" | room ")
+                        .append(r.getRoom().getNumber()).append(" | ").append(r.getStatus()).append(" | EUR ")
+                        .append(r.getTotalAmount()).append('\n');
         return b.toString();
-
     }
 
     public Reservation checkIn(Long id, CheckInRequest request, String actor) {
@@ -160,33 +167,47 @@ public class ReservationService {
     }
 
     public Reservation checkOut(Long id, CheckOutRequest request, String actor) {
-
         Reservation r = getReservation(id);
         if (r.getStatus() != ReservationStatus.CHECKED_IN)
             throw new IllegalStateException("Only checked-in reservations can check out");
-        if (request.minibar() == null || request.minibar().signum() < 0 || request.damages() == null || request.damages().signum() < 0 || request.lateFee() == null
-                || request.lateFee().signum() < 0)
-            throw new IllegalArgumentException("Charges cannot be negative");
-        BigDecimal charges = request.minibar().add(request.damages()).add(request.lateFee());
+
+        BigDecimal charges = validateCharges(request);
         r.setTotalAmount(r.getTotalAmount().add(charges));
-        BigDecimal balance = r.getTotalAmount().subtract(r.getPaidAmount());
-        if (balance.signum() > 0)
-            paymentService.recordPaymentInternal(r, balance, request.paymentMethod(), request.paymentReference(), actor);
+        settleBalance(r, request, actor);
+
         r.setStatus(ReservationStatus.CHECKED_OUT);
         r.setActualCheckOut(LocalDateTime.now());
         r.setUpdatedAt(LocalDateTime.now());
         r.getRoom().setClean(false);
-        r.getGuest().setStays(r.getGuest().getStays() + 1);
-        r.getGuest().setLoyaltyPoints(r.getGuest().getLoyaltyPoints() + r.getTotalAmount().intValue() / 10);
+        applyLoyalty(r.getGuest(), r.getTotalAmount());
         reservations.save(r);
         rooms.save(r.getRoom());
         guests.save(r.getGuest());
         eventService.log("RESERVATION", id, "CHECKED_OUT", actor,
                 "extra charges=" + charges + ", total=" + r.getTotalAmount(), LocalDateTime.now());
         if (request.emailInvoice())
-            notificationService.addToOutbox("TO=" + r.getGuest().getEmail() + "|SUBJECT=Invoice " + r.getCode() + "|BODY=Total EUR "
-                    + r.getTotalAmount() + ", paid EUR " + r.getPaidAmount());
+            notificationService.addToOutbox("TO=" + r.getGuest().getEmail() + "|SUBJECT=Invoice " + r.getCode()
+                    + "|BODY=Total EUR " + r.getTotalAmount() + ", paid EUR " + r.getPaidAmount());
         return r;
+    }
+
+    private BigDecimal validateCharges(CheckOutRequest request) {
+        if (request.minibar() == null || request.minibar().signum() < 0
+                || request.damages() == null || request.damages().signum() < 0
+                || request.lateFee() == null || request.lateFee().signum() < 0)
+            throw new IllegalArgumentException("Charges cannot be negative");
+        return request.minibar().add(request.damages()).add(request.lateFee());
+    }
+
+    private void settleBalance(Reservation r, CheckOutRequest request, String actor) {
+        BigDecimal balance = r.getTotalAmount().subtract(r.getPaidAmount());
+        if (balance.signum() > 0)
+            paymentService.recordPaymentInternal(r, balance, request.paymentMethod(), request.paymentReference(), actor);
+    }
+
+    private void applyLoyalty(Guest guest, BigDecimal total) {
+        guest.setStays(guest.getStays() + 1);
+        guest.setLoyaltyPoints(guest.getLoyaltyPoints() + total.intValue() / 10);
     }
 
     public Reservation cancelReservation(Long id, CancellationRequest request, String actor) {
