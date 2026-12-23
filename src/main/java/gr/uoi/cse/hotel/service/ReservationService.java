@@ -1,5 +1,6 @@
 package gr.uoi.cse.hotel.service;
 import gr.uoi.cse.hotel.dto.CheckInRequest;
+import gr.uoi.cse.hotel.dto.CheckOutRequest;
 import gr.uoi.cse.hotel.dto.SearchRequest;
 import gr.uoi.cse.hotel.model.PaymentStatus;
 import gr.uoi.cse.hotel.model.Reservation;
@@ -155,5 +156,35 @@ public class ReservationService {
 
     private String clean(String s) {
         return s == null || s.isBlank() ? null : s.trim();
+    }
+
+    public Reservation checkOut(Long id, CheckOutRequest request, String actor) {
+
+        Reservation r = getReservation(id);
+        if (r.getStatus() != ReservationStatus.CHECKED_IN)
+            throw new IllegalStateException("Only checked-in reservations can check out");
+        if (request.minibar() == null || request.minibar().signum() < 0 || request.damages() == null || request.damages().signum() < 0 || request.lateFee() == null
+                || request.lateFee().signum() < 0)
+            throw new IllegalArgumentException("Charges cannot be negative");
+        BigDecimal charges = request.minibar().add(request.damages()).add(request.lateFee());
+        r.setTotalAmount(r.getTotalAmount().add(charges));
+        BigDecimal balance = r.getTotalAmount().subtract(r.getPaidAmount());
+        if (balance.signum() > 0)
+            paymentService.recordPaymentInternal(r, balance, request.paymentMethod(), request.paymentReference(), actor);
+        r.setStatus(ReservationStatus.CHECKED_OUT);
+        r.setActualCheckOut(LocalDateTime.now());
+        r.setUpdatedAt(LocalDateTime.now());
+        r.getRoom().setClean(false);
+        r.getGuest().setStays(r.getGuest().getStays() + 1);
+        r.getGuest().setLoyaltyPoints(r.getGuest().getLoyaltyPoints() + r.getTotalAmount().intValue() / 10);
+        reservations.save(r);
+        rooms.save(r.getRoom());
+        guests.save(r.getGuest());
+        eventService.log("RESERVATION", id, "CHECKED_OUT", actor,
+                "extra charges=" + charges + ", total=" + r.getTotalAmount(), LocalDateTime.now());
+        if (request.emailInvoice())
+            notificationService.addToOutbox("TO=" + r.getGuest().getEmail() + "|SUBJECT=Invoice " + r.getCode() + "|BODY=Total EUR "
+                    + r.getTotalAmount() + ", paid EUR " + r.getPaidAmount());
+        return r;
     }
 }
