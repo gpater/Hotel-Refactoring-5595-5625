@@ -35,7 +35,7 @@ class HotelManagerTest {
         RoomService roomService = new RoomService(eventService, rooms);
         GuestService guestService = new GuestService(guests, eventService, notificationService);
         PaymentService paymentService = new PaymentService(payments, reservations, eventService, notificationService);
-        ReservationService reservationService = new ReservationService(reservations);
+        ReservationService reservationService = new ReservationService(reservations , eventService);
 
         manager = new HotelManager(rooms, guests, reservations, payments, pricingService, eventService,
                 notificationService, roomService, guestService, paymentService, reservationService);
